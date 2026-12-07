@@ -1,0 +1,80 @@
+{
+  "id": "bj_dna_v1",
+  "meta": {
+    "kind": "still",
+    "version": 1,
+    "tags": [
+      "project",
+      "dna-rails"
+    ],
+    "seed": 41
+  },
+  "data": {
+    "source": "pdb",
+    "id": "1LMB",
+    "chain": "*",
+    "model": 1,
+    "altloc": "A"
+  },
+  "represent": {
+    "style": "cartoon",
+    "color": {
+      "scheme": "uniform",
+      "palette": [
+        "#93A3A6"
+      ]
+    },
+    "ligand": "",
+    "width": 2.35,
+    "thickness": 0.42,
+    "loop_radius": 0.42,
+    "cutoff": 5.6,
+    "subdiv": 6,
+    "gap": 4.6,
+    "project": "dna_rails"
+  },
+  "annotate": [],
+  "stage": {
+    "preset": "journal_clean",
+    "background": "#EDF0EC",
+    "key_energy": 30,
+    "fill_energy": 14,
+    "rim_energy": 40,
+    "light_size": 1.5
+  },
+  "camera": {
+    "lens": 70,
+    "framing": 0.86,
+    "direction": [
+      0.5,
+      -0.7,
+      1
+    ],
+    "dof": false,
+    "fstop": 8
+  },
+  "render": {
+    "engine": "cycles",
+    "samples": 12,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "view_transform": "AgX"
+  },
+  "animation": null,
+  "constraints": {
+    "no_clipping": true,
+    "allowed_objects": [
+      "cartoon",
+      "dna_detail"
+    ]
+  },
+  "provenance": {
+    "source": "https://www.youtube.com/watch?v=Slk0e_cRmlk",
+    "author": "MOLVIZ study after Brady Johnston",
+    "license": "CC0-1.0",
+    "confidence": "medium",
+    "verified": "2026-12-07"
+  }
+}

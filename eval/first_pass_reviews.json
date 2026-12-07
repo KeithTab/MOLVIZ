@@ -1,0 +1,155 @@
+{
+  "reviewer": "Codex visual review, uncalibrated; 2026-12-07",
+  "ratings": {
+    "two-chains": {
+      "image_key": "40a17d1670a2a7700733e60e2d94bd564aec7c1cc2d1ea89756e00834b716fe2",
+      "dimensions": {
+        "readability": {
+          "score": 3,
+          "reason": "Both chains are present but have the same teal color."
+        },
+        "composition": {
+          "score": 3,
+          "reason": "The narrow vertical pair leaves most of the horizontal frame empty."
+        },
+        "lighting": {
+          "score": 4,
+          "reason": "Edge glints separate the loops."
+        },
+        "color": {
+          "score": 3,
+          "reason": "Uniform color makes chain identity difficult to read."
+        },
+        "artifacts": {
+          "score": 5,
+          "reason": "The silhouette stays within the frame."
+        }
+      }
+    },
+    "lysozyme-sequence": {
+      "image_key": "58f7ea831f6d04d582f544d982532e332cac4138961e9a2763640b7be051e687",
+      "dimensions": {
+        "readability": {
+          "score": 4,
+          "reason": "The color sequence follows the coarse backbone."
+        },
+        "composition": {
+          "score": 4,
+          "reason": "The fold fills the central area."
+        },
+        "lighting": {
+          "score": 4,
+          "reason": "Internal ribbon edges have visible shading."
+        },
+        "color": {
+          "score": 4,
+          "reason": "Blue through orange gives an ordinal cue; a publication figure would need a legend."
+        },
+        "artifacts": {
+          "score": 5,
+          "reason": "Both termini are inside the frame."
+        }
+      }
+    },
+    "short-peptide": {
+      "image_key": "a983402326164283df46663927df399f0579cefc2e6dbe7b46d6f4405e94e4ec",
+      "dimensions": {
+        "readability": {
+          "score": 5,
+          "reason": "The atomic spheres describe a single compact peptide."
+        },
+        "composition": {
+          "score": 4,
+          "reason": "The peptide spans the frame with space on each side."
+        },
+        "lighting": {
+          "score": 4,
+          "reason": "Soft shading distinguishes overlapping atoms."
+        },
+        "color": {
+          "score": 4,
+          "reason": "Nitrogen and oxygen stand out from the carbon spheres."
+        },
+        "artifacts": {
+          "score": 5,
+          "reason": "The atom silhouettes are continuous and uncropped."
+        }
+      }
+    },
+    "paired-folds": {
+      "image_key": "596a3b3c6c8343ea47759c5ba27484ac7c3927024363761c219244434d69b88e",
+      "dimensions": {
+        "readability": {
+          "score": 3,
+          "reason": "Two ribbons are present, but detail is small."
+        },
+        "composition": {
+          "score": 3,
+          "reason": "The vertically stacked folds occupy little of the horizontal frame."
+        },
+        "lighting": {
+          "score": 4,
+          "reason": "The highlight separates most turns."
+        },
+        "color": {
+          "score": 3,
+          "reason": "Repeating colors make the two chains harder to follow."
+        },
+        "artifacts": {
+          "score": 4,
+          "reason": "No obvious geometry protrudes outside the frame."
+        }
+      }
+    },
+    "single-backbone": {
+      "image_key": "630af192a0a34f94fb55140b3a2d1bb9db910903a10fbbfd33dcf4bc8c512f51",
+      "dimensions": {
+        "readability": {
+          "score": 5,
+          "reason": "The backbone can be followed through both open loops and helices."
+        },
+        "composition": {
+          "score": 4,
+          "reason": "The tilted fold fills the image height."
+        },
+        "lighting": {
+          "score": 4,
+          "reason": "Highlights separate adjacent turns from the cool background."
+        },
+        "color": {
+          "score": 4,
+          "reason": "The restrained blue palette suits a single fold."
+        },
+        "artifacts": {
+          "score": 5,
+          "reason": "The contour is intact."
+        }
+      }
+    },
+    "peptide-order": {
+      "image_key": "a7a42ae439991de55a330c37fa8f34de50b2c987972b8ccd33547ff5d7f4d635",
+      "dimensions": {
+        "readability": {
+          "score": 4,
+          "reason": "The short trace and its two ends are easy to locate."
+        },
+        "composition": {
+          "score": 4,
+          "reason": "The gentle diagonal uses the wide frame."
+        },
+        "lighting": {
+          "score": 4,
+          "reason": "The edges have enough light to distinguish twists."
+        },
+        "color": {
+          "score": 4,
+          "reason": "Discrete sequence colors show progression, though the image lacks a direction legend."
+        },
+        "artifacts": {
+          "score": 4,
+          "reason": "Smooth edges and deliberate flat termini."
+        }
+      }
+    }
+  }
+}

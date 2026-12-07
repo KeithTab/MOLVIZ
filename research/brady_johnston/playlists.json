@@ -1,0 +1,189 @@
+[
+  {
+    "id": "PLQyfz7398elUYMdeaSYVAcXffzlSIzuSw",
+    "title": "Molecular Nodes",
+    "url": "https://www.youtube.com/playlist?list=PLQyfz7398elUYMdeaSYVAcXffzlSIzuSw",
+    "reported_count": 7,
+    "complete": true,
+    "entries": [
+      {
+        "position": 1,
+        "title": "Molecular Nodes | Getting Started | Blender for Biochemists | Geometry Nodes",
+        "url": "https://www.youtube.com/watch?v=CvmFaRVmZRU",
+        "author": "Brady Johnston",
+        "chapters": [],
+        "description_sha256": "6c56c9c59894124755a6018457fcbc69abee08767e52f331ac449b1e21dfb9cb"
+      },
+      {
+        "position": 2,
+        "title": "Molecular Nodes | Animation Proteins | Blender for Biochemists | Geometry Nodes",
+        "url": "https://www.youtube.com/watch?v=O7DpooCF2OI",
+        "author": "Brady Johnston",
+        "chapters": [],
+        "description_sha256": "7dfa4cc93c7fbbab4c3bbbaacc40a678fafcc11ea6b263c51da3c4d0f2ea5297"
+      },
+      {
+        "position": 3,
+        "title": "Animated COVID Spike | Molecular Nodes | Blender for Biochemists | Geometry Nodes",
+        "url": "https://www.youtube.com/watch?v=WDVq3sbICtk",
+        "author": "Brady Johnston",
+        "chapters": [],
+        "description_sha256": "22d2b07d87cb77ec8b6a997e7c3ab98347f30a06a83b2f66d4ed0c2291761f8a"
+      },
+      {
+        "position": 4,
+        "title": "Constructing a Virus | Molecular Nodes | Blender for Biochemists | Geometry Nodes",
+        "url": "https://www.youtube.com/watch?v=mq_8YCivVoY",
+        "author": "Brady Johnston",
+        "chapters": [],
+        "description_sha256": "08425b24576d7ac588cbc4d0dff6d180d585d0b98a93ae691fb9ba5a5a4faa5c"
+      },
+      {
+        "position": 5,
+        "title": "Selecting Atoms  | Molecular Nodes | Geometry Nodes | Blender for Biochemists",
+        "url": "https://www.youtube.com/watch?v=ruzrQ6uKvDQ",
+        "author": "Brady Johnston",
+        "chapters": [],
+        "description_sha256": "b97479f1861f8a47cd1ded9353ef62b8e068d2d6d7e9075f071c36b6e0540e20"
+      },
+      {
+        "position": 6,
+        "title": "DNA in Molecular Nodes | Blender for Biochemists | Geometry Nodes",
+        "url": "https://www.youtube.com/watch?v=Slk0e_cRmlk",
+        "author": "Brady Johnston",
+        "chapters": [],
+        "description_sha256": "c2bf21f8f8f1d0e66fd52cd45a0b66da6ed0615b18565001e5bc94f33b14e848"
+      },
+      {
+        "position": 7,
+        "title": "Weighing the Value of Director's Cuts | Scanline",
+        "url": "https://www.youtube.com/watch?v=D6OT77T7YlE",
+        "author": "hbomberguy",
+        "chapters": [],
+        "description_sha256": "63927478ccaebb52f4e107722602300af4015d15502f5048721b0dbada1d9935"
+      }
+    ]
+  },
+  {
+    "id": "PLQyfz7398elUxrY_5NbqvN0ve7hqlz_mW",
+    "title": "Blender for Biochemists",
+    "url": "https://www.youtube.com/playlist?list=PLQyfz7398elUxrY_5NbqvN0ve7hqlz_mW",
+    "reported_count": 8,
+    "complete": true,
+    "entries": [
+      {
+        "position": 1,
+        "title": "Blender for Biochemists | Intro to Blender",
+        "url": "https://www.youtube.com/watch?v=CfkjBoOaw0g",
+        "author": "Brady Johnston",
+        "chapters": [],
+        "description_sha256": "095766ebebe838fe915819184bf0918481b2804a6d40d1f7db8119c49774d150"
+      },
+      {
+        "position": 2,
+        "title": "Blender for Biochemists | Fundamentals of 3D",
+        "url": "https://www.youtube.com/watch?v=8NC4GqvQPTM",
+        "author": "Brady Johnston",
+        "chapters": [],
+        "description_sha256": "74b3677b407b41f8e8d9c6adf8f60d41317c54b28b925d95dae21238c2f4a829"
+      },
+      {
+        "position": 3,
+        "title": "Making (Procedural) Membranes | Blender for Biochemists | Geometry Nodes",
+        "url": "https://www.youtube.com/watch?v=FfXJsvxhRQk",
+        "author": "Brady Johnston",
+        "chapters": [],
+        "description_sha256": "65e70cc75f2038b6be133e5d158c2724bdacd918e4535202072a5f026ce5d74d"
+      },
+      {
+        "position": 4,
+        "title": "Making DNA with Geometry Nodes | Part 1 | Blender for Biochemists",
+        "url": "https://www.youtube.com/watch?v=m7bTEABoAzo",
+        "author": "Brady Johnston",
+        "chapters": [
+          {
+            "seconds": 0,
+            "title": "Introduction"
+          },
+          {
+            "seconds": 120,
+            "title": "Geometry Nodes Introduction"
+          },
+          {
+            "seconds": 645,
+            "title": "Making a Helix"
+          },
+          {
+            "seconds": 1140,
+            "title": "Rotating Bases"
+          },
+          {
+            "seconds": 1350,
+            "title": "Making Custom Nodes"
+          },
+          {
+            "seconds": 1610,
+            "title": "Making a Double Helix"
+          },
+          {
+            "seconds": 1760,
+            "title": "Making DNA Backbone"
+          },
+          {
+            "seconds": 2050,
+            "title": "Making DNA Bases"
+          },
+          {
+            "seconds": 2460,
+            "title": "Exposing Custom Controls"
+          },
+          {
+            "seconds": 2580,
+            "title": "Texturing your DNA"
+          },
+          {
+            "seconds": 2860,
+            "title": "Drawing with DNA!"
+          },
+          {
+            "seconds": 2940,
+            "title": "Outro"
+          }
+        ],
+        "description_sha256": "64b4886b470fa1522a3ba93a5c0688acfa56f843f2b34426426385c85c680155"
+      },
+      {
+        "position": 5,
+        "title": "Selecting Atoms  | Molecular Nodes | Geometry Nodes | Blender for Biochemists",
+        "url": "https://www.youtube.com/watch?v=ruzrQ6uKvDQ",
+        "author": "Brady Johnston",
+        "chapters": [],
+        "description_sha256": "b97479f1861f8a47cd1ded9353ef62b8e068d2d6d7e9075f071c36b6e0540e20"
+      },
+      {
+        "position": 6,
+        "title": "DNA in Molecular Nodes | Blender for Biochemists | Geometry Nodes",
+        "url": "https://www.youtube.com/watch?v=Slk0e_cRmlk",
+        "author": "Brady Johnston",
+        "chapters": [],
+        "description_sha256": "c2bf21f8f8f1d0e66fd52cd45a0b66da6ed0615b18565001e5bc94f33b14e848"
+      },
+      {
+        "position": 7,
+        "title": "Molecular Nodes | Getting Started | Blender for Biochemists | Geometry Nodes",
+        "url": "https://www.youtube.com/watch?v=CvmFaRVmZRU",
+        "author": "Brady Johnston",
+        "chapters": [],
+        "description_sha256": "6c56c9c59894124755a6018457fcbc69abee08767e52f331ac449b1e21dfb9cb"
+      },
+      {
+        "position": 8,
+        "title": "Molecular Nodes | Animation Proteins | Blender for Biochemists | Geometry Nodes",
+        "url": "https://www.youtube.com/watch?v=O7DpooCF2OI",
+        "author": "Brady Johnston",
+        "chapters": [],
+        "description_sha256": "7dfa4cc93c7fbbab4c3bbbaacc40a678fafcc11ea6b263c51da3c4d0f2ea5297"
+      }
+    ]
+  }
+]

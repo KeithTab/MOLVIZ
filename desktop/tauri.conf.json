@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "MOLVIZ Studio",
+  "version": "0.10.0",
+  "identifier": "org.molviz.studio",
+  "build": {
+    "frontendDist": "./web"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "MOLVIZ Studio",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 860,
+        "minHeight": 620,
+        "center": true
+      }
+    ]
+  }
+}

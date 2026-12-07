@@ -1,0 +1,43 @@
+{
+  "groups": {
+    "Protein structure": {
+      "hero_v1": "Protein portrait",
+      "figure_chains_v1": "Chain assembly",
+      "figure_secondary_v1": "Secondary structure",
+      "figure_sequence_v1": "Sequence gradient",
+      "ribbon_topology_v1": "Ribbon topology"
+    },
+    "Ligands and sites": {
+      "pocket_cpk_v1": "Ligand elements",
+      "pocket_residue_v1": "Residue callout"
+    },
+    "Surfaces and density": {
+      "figure_vdw_v1": "Van der Waals surface",
+      "density_model_v1": "Density contour"
+    }
+  },
+  "luminous_lab": {
+    "Design": {
+      "design_cover_v1": "Journal cover",
+      "design_site_macro_v1": "Active-site macro"
+    },
+    "Blender for Chemists": {
+      "chemistry_plate_v1": "Outlined plate",
+      "chemistry_shadow_v1": "Contact shadow"
+    },
+    "Blender for Biochemists": {
+      "biochemistry_section_v1": "Section material",
+      "biochemistry_inner_fold_v1": "Fold inside surface"
+    }
+  },
+  "brady_johnston": {
+    "Molecular Nodes": {
+      "bj_neighborhood_v1": "Side-chain neighborhood",
+      "bj_ensemble_v1": "Deposited conformers"
+    },
+    "Blender for Biochemists": {
+      "bj_bilayer_v1": "Schematic lipid bilayer",
+      "bj_dna_v1": "DNA base rails"
+    }
+  }
+}

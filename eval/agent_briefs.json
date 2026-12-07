@@ -1,0 +1,292 @@
+[
+  {
+    "brief": "A studio hero portrait of 1ORC.",
+    "input": "1ORC.pdb",
+    "expected": "hero_v1"
+  },
+  {
+    "brief": "1LZH 的期刊封面，保留整体轮廓。",
+    "input": "1LZH.pdb",
+    "expected": "design_cover_v1"
+  },
+  {
+    "brief": "Center 1ORC on a light studio background.",
+    "input": "1ORC.pdb",
+    "expected": "hero_v1"
+  },
+  {
+    "brief": "展示 1LZH 的整体全貌。",
+    "input": "1LZH.pdb",
+    "expected": "hero_v1"
+  },
+  {
+    "brief": "Make a light background figure of 1ORC.",
+    "input": "1ORC.pdb",
+    "expected": "hero_v1"
+  },
+  {
+    "brief": "1AKI 浅色背景的折叠示意。",
+    "input": "1AKI.cif",
+    "expected": "hero_v1"
+  },
+  {
+    "brief": "Draw 1ORC for a clean journal panel.",
+    "input": "1ORC.pdb",
+    "expected": "hero_v1"
+  },
+  {
+    "brief": "为 1AKI 制作白底插图。",
+    "input": "1AKI.cif",
+    "expected": "hero_v1"
+  },
+  {
+    "brief": "Highlight the heme in 1MBO.",
+    "input": "1MBO.pdb",
+    "expected": "pocket_cpk_v1"
+  },
+  {
+    "brief": "给 1MBO 的血红素着色。",
+    "input": "1MBO.pdb",
+    "expected": "pocket_cpk_v1"
+  },
+  {
+    "brief": "Keep the heme and fold visible in a cover of 1MBO.",
+    "input": "1MBO.pdb",
+    "expected": "pocket_cpk_v1"
+  },
+  {
+    "brief": "1MBO 配体高亮，保留全貌。",
+    "input": "1MBO.pdb",
+    "expected": "pocket_cpk_v1"
+  },
+  {
+    "brief": "Show the haem in 1MBO with element colors.",
+    "input": "1MBO.pdb",
+    "expected": "pocket_cpk_v1"
+  },
+  {
+    "brief": "Label His 93 in 1MBO.",
+    "input": "1MBO.pdb",
+    "expected": "pocket_residue_v1"
+  },
+  {
+    "brief": "在 1MBO 上标注轴向组氨酸。",
+    "input": "1MBO.pdb",
+    "expected": "pocket_residue_v1"
+  },
+  {
+    "brief": "Add a His93 callout to 1MBO.",
+    "input": "1MBO.pdb",
+    "expected": "pocket_residue_v1"
+  },
+  {
+    "brief": "在 1MBO 的血红素附近加标签。",
+    "input": "1MBO.pdb",
+    "expected": "pocket_residue_v1"
+  },
+  {
+    "brief": "Show the heme and a residue label in 1MBO.",
+    "input": "1MBO.pdb",
+    "expected": "pocket_residue_v1"
+  },
+  {
+    "brief": "Use CPK colors on the ligand in 1MBO.",
+    "input": "1MBO.pdb",
+    "expected": "pocket_cpk_v1"
+  },
+  {
+    "brief": "1MBO 使用配体元素配色。",
+    "input": "1MBO.pdb",
+    "expected": "pocket_cpk_v1"
+  },
+  {
+    "brief": "Show the element-colored ligand in 1MBO.",
+    "input": "1MBO.pdb",
+    "expected": "pocket_cpk_v1"
+  },
+  {
+    "brief": "Draw 1MBO with CPK heme atoms.",
+    "input": "1MBO.pdb",
+    "expected": "pocket_cpk_v1"
+  },
+  {
+    "brief": "Space-filling illustration of 5WKD.",
+    "input": "5WKD.pdb",
+    "expected": "figure_vdw_v1"
+  },
+  {
+    "brief": "给 1AKI 画范德华球。",
+    "input": "1AKI.cif",
+    "expected": "figure_vdw_v1"
+  },
+  {
+    "brief": "Make an atomic surface view of 5WKD.",
+    "input": "5WKD.pdb",
+    "expected": "figure_vdw_v1"
+  },
+  {
+    "brief": "1AKI 的表面用元素色显示。",
+    "input": "1AKI.cif",
+    "expected": "figure_vdw_v1"
+  },
+  {
+    "brief": "Make a sequence view of 1MBO.",
+    "input": "1MBO.pdb",
+    "expected": "figure_sequence_v1"
+  },
+  {
+    "brief": "5WKD 的序列配色。",
+    "input": "5WKD.pdb",
+    "expected": "figure_sequence_v1"
+  },
+  {
+    "brief": "Sequence cover of 1MBO.",
+    "input": "1MBO.pdb",
+    "expected": "figure_sequence_v1"
+  },
+  {
+    "brief": "给 5WKD 做序列封面。",
+    "input": "5WKD.pdb",
+    "expected": "figure_sequence_v1"
+  },
+  {
+    "brief": "Show 1AKI in sequence order.",
+    "input": "1AKI.cif",
+    "expected": "figure_sequence_v1"
+  },
+  {
+    "brief": "按序列给 1ORC 上色。",
+    "input": "1ORC.pdb",
+    "expected": "figure_sequence_v1"
+  },
+  {
+    "brief": "Use rainbow bands along 1AKI.",
+    "input": "1AKI.cif",
+    "expected": "figure_sequence_v1"
+  },
+  {
+    "brief": "1ORC 采用彩虹配色。",
+    "input": "1ORC.pdb",
+    "expected": "figure_sequence_v1"
+  },
+  {
+    "brief": "Compare secondary regions in 1MBO.",
+    "input": "1MBO.pdb",
+    "expected": "figure_secondary_v1"
+  },
+  {
+    "brief": "区分 1AKI 的二级结构。",
+    "input": "1AKI.cif",
+    "expected": "figure_secondary_v1"
+  },
+  {
+    "brief": "Color helix and loop in 1MBO.",
+    "input": "1MBO.pdb",
+    "expected": "figure_secondary_v1"
+  },
+  {
+    "brief": "在 1AKI 区分螺旋和环。",
+    "input": "1AKI.cif",
+    "expected": "figure_secondary_v1"
+  },
+  {
+    "brief": "Trace the ribbon of 1LZH.",
+    "input": "1LZH.pdb",
+    "expected": "ribbon_topology_v1"
+  },
+  {
+    "brief": "给 1ORC 做丝带图。",
+    "input": "1ORC.pdb",
+    "expected": "ribbon_topology_v1"
+  },
+  {
+    "brief": "Show the topology of 1LZH.",
+    "input": "1LZH.pdb",
+    "expected": "ribbon_topology_v1"
+  },
+  {
+    "brief": "展示 1ORC 的拓扑。",
+    "input": "1ORC.pdb",
+    "expected": "ribbon_topology_v1"
+  },
+  {
+    "brief": "Use a contact shadow for 1AKI.",
+    "input": "1AKI.cif",
+    "expected": "chemistry_shadow_v1"
+  },
+  {
+    "brief": "在 1ORC 上使用接触阴影。",
+    "input": "1ORC.pdb",
+    "expected": "chemistry_shadow_v1"
+  },
+  {
+    "brief": "Use an outlined plate for 1AKI.",
+    "input": "1AKI.cif",
+    "expected": "chemistry_plate_v1"
+  },
+  {
+    "brief": "绘制 1ORC 的透明底描边插图。",
+    "input": "1ORC.pdb",
+    "expected": "chemistry_plate_v1"
+  },
+  {
+    "brief": "Make a ligand macro of 1MBO.",
+    "input": "1MBO.pdb",
+    "expected": "design_site_macro_v1"
+  },
+  {
+    "brief": "给 1ORC 做位点特写。",
+    "input": "1ORC.pdb",
+    "expected": "design_site_macro_v1"
+  },
+  {
+    "brief": "Show the inner fold of 1MBO.",
+    "input": "1MBO.pdb",
+    "expected": "biochemistry_inner_fold_v1"
+  },
+  {
+    "brief": "显示 1ORC 的内部折叠。",
+    "input": "1ORC.pdb",
+    "expected": "biochemistry_inner_fold_v1"
+  },
+  {
+    "brief": "Show the side-chain neighborhood of the ligand in 1MBO.",
+    "input": "1MBO.pdb",
+    "expected": "bj_neighborhood_v1"
+  },
+  {
+    "brief": "在 1MBO 上显示侧链邻域。",
+    "input": "1MBO.pdb",
+    "expected": "bj_neighborhood_v1"
+  },
+  {
+    "brief": "Show the NMR ensemble of 1D3Z.",
+    "input": "1D3Z.pdb",
+    "expected": "bj_ensemble_v1"
+  },
+  {
+    "brief": "绘制 1D3Z 的构象叠合。",
+    "input": "1D3Z.pdb",
+    "expected": "bj_ensemble_v1"
+  },
+  {
+    "brief": "Add a schematic bilayer to the illustration.",
+    "input": "1ORC.pdb",
+    "expected": "bj_bilayer_v1"
+  },
+  {
+    "brief": "在蛋白下方示意脂质双层。",
+    "input": "1ORC.pdb",
+    "expected": "bj_bilayer_v1"
+  },
+  {
+    "brief": "Render DNA base rails with the protein.",
+    "input": "1LMB.pdb",
+    "expected": "bj_dna_v1"
+  },
+  {
+    "brief": "显示复合物中的 DNA 碱基和 DNA 骨架。",
+    "input": "1LMB.pdb",
+    "expected": "bj_dna_v1"
+  }
+]

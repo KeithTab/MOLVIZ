@@ -1,0 +1,89 @@
+{
+  "id": "biochemistry_inner_fold_v1",
+  "meta": {
+    "kind": "still",
+    "version": 1,
+    "tags": [
+      "biochemistry",
+      "fold",
+      "section"
+    ],
+    "seed": 41
+  },
+  "data": {
+    "source": "pdb",
+    "id": "1ORC",
+    "chain": "*",
+    "model": 1,
+    "altloc": "A"
+  },
+  "represent": {
+    "style": "surface",
+    "color": {
+      "scheme": "element",
+      "palette": [
+        "#366B83",
+        "#8DABB1"
+      ]
+    },
+    "ligand": "",
+    "width": 2.35,
+    "thickness": 0.42,
+    "loop_radius": 0.42,
+    "cutoff": 5.6,
+    "subdiv": 6,
+    "gap": 4.6,
+    "inner_cartoon": "#329C9E"
+  },
+  "annotate": [
+    {
+      "type": "cutaway",
+      "offset": -2,
+      "cap_color": "#C1B4A4",
+      "through_fold": true
+    }
+  ],
+  "stage": {
+    "preset": "journal_clean",
+    "background": "#D8D6CA",
+    "key_energy": 30,
+    "fill_energy": 14,
+    "rim_energy": 40,
+    "light_size": 1.5
+  },
+  "camera": {
+    "lens": 70,
+    "framing": 0.86,
+    "direction": [
+      -0.28,
+      -1,
+      0.25
+    ],
+    "dof": false,
+    "fstop": 8
+  },
+  "render": {
+    "engine": "cycles",
+    "samples": 12,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "view_transform": "AgX"
+  },
+  "animation": null,
+  "constraints": {
+    "no_clipping": true,
+    "allowed_objects": [
+      "surface",
+      "cartoon"
+    ]
+  },
+  "provenance": {
+    "source": "https://www.youtube.com/watch?v=FqV74NGyv-8",
+    "author": "MOLVIZ, adapted from Luminous Lab",
+    "license": "CC0-1.0",
+    "confidence": "medium",
+    "verified": "2026-12-07"
+  }
+}

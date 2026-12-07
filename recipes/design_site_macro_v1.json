@@ -1,0 +1,100 @@
+{
+  "id": "design_site_macro_v1",
+  "meta": {
+    "kind": "still",
+    "version": 1,
+    "tags": [
+      "editorial",
+      "ligand",
+      "close-up"
+    ],
+    "seed": 41
+  },
+  "data": {
+    "source": "pdb",
+    "id": "1MBO",
+    "chain": "*",
+    "model": 1,
+    "altloc": "A"
+  },
+  "represent": {
+    "style": "surface",
+    "color": {
+      "scheme": "site_distance",
+      "palette": [
+        "#C6F4EB",
+        "#79C8C9",
+        "#538D95",
+        "#B49588",
+        "#9E857E"
+      ],
+      "distance_step": 4.0
+    },
+    "ligand": "*",
+    "width": 2.35,
+    "thickness": 0.42,
+    "loop_radius": 0.42,
+    "cutoff": 5.6,
+    "subdiv": 6,
+    "gap": 4.6
+  },
+  "annotate": [
+    {
+      "type": "cutaway",
+      "through_site": true,
+      "offset": -3.0
+    },
+    {
+      "type": "ligand_highlight",
+      "target": "*",
+      "color": "#DB9F68"
+    }
+  ],
+  "stage": {
+    "preset": "site_studio",
+    "background": "#DEE9E7",
+    "key_energy": 37,
+    "fill_energy": 14,
+    "rim_energy": 57,
+    "light_size": 1.5,
+    "background_top": "#F7F2E9",
+    "site_light_energy": 8500
+  },
+  "camera": {
+    "lens": 130,
+    "framing": 0.86,
+    "direction": [
+      -0.78,
+      0.92,
+      -0.38
+    ],
+    "dof": true,
+    "fstop": 0.5,
+    "focus_ligand": "*",
+    "site_width": 23.0
+  },
+  "render": {
+    "engine": "cycles",
+    "samples": 12,
+    "resolution": [
+      1240,
+      1754
+    ],
+    "view_transform": "AgX"
+  },
+  "animation": null,
+  "constraints": {
+    "no_clipping": false,
+    "allowed_objects": [
+      "surface",
+      "ball_stick"
+    ]
+  },
+  "provenance": {
+    "source": "https://www.youtube.com/watch?v=oZcKtpPzS8U",
+    "author": "MOLVIZ, adapted from Luminous Lab",
+    "license": "CC0-1.0",
+    "confidence": "medium",
+    "verified": "2026-12-07"
+  }
+}

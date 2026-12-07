@@ -1,0 +1,629 @@
+{
+  "playlists": [
+    {
+      "id": "PLfj1PQIVob0VAbATkr6uWBi96bHUA1KU8",
+      "url": "https://www.youtube.com/playlist?list=PLfj1PQIVob0VAbATkr6uWBi96bHUA1KU8",
+      "supplied_link": "https://www.youtube.com/watch?v=0W27KXKhjqQ&list=PLfj1PQIVob0VAbATkr6uWBi96bHUA1KU8",
+      "title": "Design",
+      "reported_count": 4,
+      "ordered_inventory_verified": true,
+      "entries": [
+        {
+          "position": 1,
+          "title": "Part 1: Scientific design for journal covers / How I got started",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=0W27KXKhjqQ",
+          "chapter_count": 15
+        },
+        {
+          "position": 2,
+          "title": "Blooming proteins in Blender using an emitter/hair system",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=PSXJ4Xht0qU",
+          "chapter_count": 12
+        },
+        {
+          "position": 3,
+          "title": "TUTORIAL // Morphing 3D Molecules in Power Point",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=CnCLATU_ddk",
+          "chapter_count": 8
+        },
+        {
+          "position": 4,
+          "title": "Lego anything with this NEW Blender geometry nodes feature",
+          "author": "Joey Carlino",
+          "url": "https://www.youtube.com/watch?v=LrEHoaq6QFE",
+          "chapter_count": 5
+        }
+      ]
+    },
+    {
+      "id": "PLfj1PQIVob0X0abyWkup1SY5eC-sgaTQL",
+      "url": "https://www.youtube.com/playlist?list=PLfj1PQIVob0X0abyWkup1SY5eC-sgaTQL",
+      "supplied_link": "https://www.youtube.com/watch?v=DzZIqrVMNIk&list=PLfj1PQIVob0X0abyWkup1SY5eC-sgaTQL",
+      "title": "Blender for Chemists",
+      "reported_count": 15,
+      "ordered_inventory_verified": true,
+      "entries": [
+        {
+          "position": 1,
+          "title": "General: Get familiar with Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=DzZIqrVMNIk",
+          "chapter_count": 0
+        },
+        {
+          "position": 2,
+          "title": "Chemistry L2: Loading pdb-files of a small molecule into Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=4LC-1GE-OsY",
+          "chapter_count": 0
+        },
+        {
+          "position": 3,
+          "title": "Chemistry L3: Style your molecule in Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=VkeHDsnIA2Y",
+          "chapter_count": 0
+        },
+        {
+          "position": 4,
+          "title": "Chemistry L4: Making a fluffy molecule in Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=Zdi59AoVP6o",
+          "chapter_count": 0
+        },
+        {
+          "position": 5,
+          "title": "Chemistry L5: Modeling a Beaker and test tubes in Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=fD2xBTOKtsE",
+          "chapter_count": 0
+        },
+        {
+          "position": 6,
+          "title": "Chemistry L7: Modeling a round-bottom flask in Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=LUqZVXc628c",
+          "chapter_count": 0
+        },
+        {
+          "position": 7,
+          "title": "Chemistry L6: Modeling a rack and test-tube in Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=MbdOEDcNBM4",
+          "chapter_count": 0
+        },
+        {
+          "position": 8,
+          "title": "Chemistry L8: Flat (2D) molecules in Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=f4yMYB6AMMA",
+          "chapter_count": 0
+        },
+        {
+          "position": 9,
+          "title": "Chemistry L 9: Random but useful assets for your chemistry scene in Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=E8tdGrPF1aw",
+          "chapter_count": 0
+        },
+        {
+          "position": 10,
+          "title": "Chemistry L10: Importing external 3D objects into your chemistry scene (Blender)",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=PmH_lyfsTkg",
+          "chapter_count": 0
+        },
+        {
+          "position": 11,
+          "title": "Chemistry L11: Composing, shadow catcher and transparency and outlines in Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=2A7IYUKozl0",
+          "chapter_count": 0
+        },
+        {
+          "position": 12,
+          "title": "Tutorial I Animate your molecule and biomolecule in Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=fIeFZhxIX-Q",
+          "chapter_count": 12
+        },
+        {
+          "position": 13,
+          "title": "Tutorial Styling: Simple materials for biochemical Blender content (Cycles)",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=snGM6pFXCRc",
+          "chapter_count": 0
+        },
+        {
+          "position": 14,
+          "title": "Part 2: Scientific design for journal covers",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=oZcKtpPzS8U",
+          "chapter_count": 17
+        },
+        {
+          "position": 15,
+          "title": "TUTORIAL // Morphing 3D Molecules in Power Point",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=CnCLATU_ddk",
+          "chapter_count": 8
+        }
+      ]
+    },
+    {
+      "id": "PLfj1PQIVob0W_xGxBEbmDg5Pib8VTcgLG",
+      "url": "https://www.youtube.com/playlist?list=PLfj1PQIVob0W_xGxBEbmDg5Pib8VTcgLG",
+      "supplied_link": "https://www.youtube.com/watch?v=DzZIqrVMNIk&list=PLfj1PQIVob0W_xGxBEbmDg5Pib8VTcgLG",
+      "title": "Blender for Biochemists",
+      "reported_count": 24,
+      "ordered_inventory_verified": true,
+      "entries": [
+        {
+          "position": 1,
+          "title": "General: Get familiar with Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=DzZIqrVMNIk",
+          "chapter_count": 0
+        },
+        {
+          "position": 2,
+          "title": "Biochemistry L2: Loading protein pdb-files into Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=3nCeQErv8Fg",
+          "chapter_count": 0
+        },
+        {
+          "position": 3,
+          "title": "Biochemistry L3: Loading a Biomolecule from Chimera into Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=yllo0dwUVlM",
+          "chapter_count": 0
+        },
+        {
+          "position": 4,
+          "title": "Biochemistry L4: Loading a Biomolecule from Yasara into Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=IJvX2jzZ3H4",
+          "chapter_count": 0
+        },
+        {
+          "position": 5,
+          "title": "Biochemistry L5: Loading a Biomolecule from PyMol into Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=5ZFVUej-bZs",
+          "chapter_count": 0
+        },
+        {
+          "position": 6,
+          "title": "Biochemistry L6: Loading a Biomolecule from VMD into Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=ECgYbBqnKCI",
+          "chapter_count": 0
+        },
+        {
+          "position": 7,
+          "title": "Biochemistry L7: BlendMol, an add-on for VMD and PyMOL to Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=tAFaHPEbXs4",
+          "chapter_count": 0
+        },
+        {
+          "position": 8,
+          "title": "Biochemistry L8: Surface and a snapshot of the inside of an enzyme in Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=8fh7cq9DIOU",
+          "chapter_count": 0
+        },
+        {
+          "position": 9,
+          "title": "Biochemistry L9: DNA from a pdb file to Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=rr7xl2wwij4",
+          "chapter_count": 0
+        },
+        {
+          "position": 10,
+          "title": "Biochemistry L10: DNA from supporting software using Chimera",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=EqbiDukrjjg",
+          "chapter_count": 0
+        },
+        {
+          "position": 11,
+          "title": "Biochemistry L11: Flexible, stylized and handmade DNA in Blender (linear or circular)",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=kHUusPG0o1g",
+          "chapter_count": 0
+        },
+        {
+          "position": 12,
+          "title": "Biochemistry L12: Building Bacteria (E. coli) in Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=XoDDNCWyziI",
+          "chapter_count": 0
+        },
+        {
+          "position": 13,
+          "title": "Biochemistry L13: Building your own petri dish in Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=JlbeXvFGFOc",
+          "chapter_count": 0
+        },
+        {
+          "position": 14,
+          "title": "Biochemistry L15: Composing (transparency) and outlines in Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=aRcOMvQ-sQ8",
+          "chapter_count": 0
+        },
+        {
+          "position": 15,
+          "title": "Biochemistry L14: Building a virus in Blender (incl. pdb structures from SARS-CoV-2)",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=dyq8p6TE2n8",
+          "chapter_count": 0
+        },
+        {
+          "position": 16,
+          "title": "Tutorial: Style your protein in Blender (in under 10 minutes)",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=zn4tOARuoMA",
+          "chapter_count": 10
+        },
+        {
+          "position": 17,
+          "title": "Tutorial I Animate your molecule and biomolecule in Blender",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=fIeFZhxIX-Q",
+          "chapter_count": 12
+        },
+        {
+          "position": 18,
+          "title": "Tutorial Styling: Simple materials for biochemical Blender content (Cycles)",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=snGM6pFXCRc",
+          "chapter_count": 0
+        },
+        {
+          "position": 19,
+          "title": "Blender for Scientists: 3 quick modifiers for styling your protein",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=Vb9bitKVpv0",
+          "chapter_count": 14
+        },
+        {
+          "position": 20,
+          "title": "Blender Python Tutorial : An Introduction to Scripting [how to learn python for beginners]",
+          "author": "Darkfall",
+          "url": "https://www.youtube.com/watch?v=cyt0O7saU4Q",
+          "chapter_count": 0
+        },
+        {
+          "position": 21,
+          "title": "Blender for Scientists: Cutting a protein surface with bool tool",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=FqV74NGyv-8",
+          "chapter_count": 12
+        },
+        {
+          "position": 22,
+          "title": "Part 2: Scientific design for journal covers",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=oZcKtpPzS8U",
+          "chapter_count": 17
+        },
+        {
+          "position": 23,
+          "title": "Blooming proteins in Blender using an emitter/hair system",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=PSXJ4Xht0qU",
+          "chapter_count": 12
+        },
+        {
+          "position": 24,
+          "title": "TUTORIAL // Morphing 3D Molecules in Power Point",
+          "author": "Luminous Lab",
+          "url": "https://www.youtube.com/watch?v=CnCLATU_ddk",
+          "chapter_count": 8
+        }
+      ]
+    }
+  ],
+  "shared_introduction": {
+    "source": "https://www.youtube.com/watch?v=DzZIqrVMNIk",
+    "role": "General Blender orientation"
+  },
+  "projects": [
+    {
+      "topic": "Journal cover layout",
+      "source": "https://www.youtube.com/watch?v=oZcKtpPzS8U",
+      "related_intro": "https://www.youtube.com/watch?v=0W27KXKhjqQ",
+      "record": "author chapter timestamps",
+      "chapters": [
+        {
+          "seconds": 153,
+          "method": "Fit the camera to the publication format"
+        },
+        {
+          "seconds": 241,
+          "method": "Reserve space for editorial text with an overlay"
+        },
+        {
+          "seconds": 546,
+          "method": "Direct attention to the active site"
+        },
+        {
+          "seconds": 640,
+          "method": "Light the composition"
+        },
+        {
+          "seconds": 714,
+          "method": "Set focal depth"
+        },
+        {
+          "seconds": 1042,
+          "method": "Check the publication mockup"
+        }
+      ]
+    },
+    {
+      "topic": "Laboratory glassware",
+      "source": "https://www.youtube.com/watch?v=LUqZVXc628c",
+      "record": "author description",
+      "methods": [
+        "Build the vessel",
+        "Give the fill its own mesh",
+        "Support the bulb with cork",
+        "Shape the fluid surface",
+        "Add bubble detail"
+      ]
+    },
+    {
+      "topic": "Molecular section",
+      "source": "https://www.youtube.com/watch?v=FqV74NGyv-8",
+      "record": "author chapter timestamps",
+      "chapters": [
+        {
+          "seconds": 173,
+          "method": "Cut the molecular envelope"
+        },
+        {
+          "seconds": 467,
+          "method": "Shade exposed faces separately"
+        },
+        {
+          "seconds": 573,
+          "method": "Explore transmission on the cut surface"
+        },
+        {
+          "seconds": 663,
+          "method": "Combine the cut exterior with an inner representation"
+        }
+      ]
+    },
+    {
+      "topic": "Series context",
+      "source": "https://www.youtube.com/channel/UCdlT39IRsIP0CTi-dxJLsRg",
+      "record": "author channel titles, independent of playlist membership and order",
+      "lessons": [
+        "Chemistry 5 — beaker and tubes",
+        "Chemistry 6 — tube rack",
+        "Chemistry 7 — flask",
+        "Chemistry 11 — shadows, alpha and outlines",
+        "Biochemistry 8 — interior view of an enzyme",
+        "Biochemistry 13 — Petri dish",
+        "Biochemistry 15 — alpha and outlines"
+      ]
+    },
+    {
+      "topic": "Blooming protein illustration",
+      "source": "https://www.youtube.com/watch?v=PSXJ4Xht0qU",
+      "record": "author description and chapter data",
+      "methods": [
+        "Prepare a reusable motif",
+        "Distribute the motif on a molecular surface",
+        "Keyframe its appearance and control focal depth"
+      ],
+      "chapters": [
+        {
+          "seconds": 190,
+          "method": "Prepare motif geometry"
+        },
+        {
+          "seconds": 438,
+          "method": "Animate the emitter"
+        },
+        {
+          "seconds": 951,
+          "method": "Set focal depth"
+        }
+      ]
+    },
+    {
+      "topic": "Molecular presentation handoff",
+      "source": "https://www.youtube.com/watch?v=CnCLATU_ddk",
+      "record": "author description and chapter data",
+      "methods": [
+        "Build the molecular model",
+        "Adjust its appearance before export",
+        "Transfer a 3D object to the presentation application"
+      ],
+      "chapters": [
+        {
+          "seconds": 266,
+          "method": "Prepare model in Blender"
+        },
+        {
+          "seconds": 507,
+          "method": "Place model in the presentation"
+        },
+        {
+          "seconds": 621,
+          "method": "Adjust the style"
+        }
+      ]
+    },
+    {
+      "topic": "Test tube and support",
+      "source": "https://www.youtube.com/watch?v=MbdOEDcNBM4",
+      "record": "author description and chapter data",
+      "methods": [
+        "Cut repeated tube openings in the rack",
+        "Compose the assembly and set focus"
+      ],
+      "chapters": []
+    },
+    {
+      "topic": "Transparent chemistry figure",
+      "source": "https://www.youtube.com/watch?v=2A7IYUKozl0",
+      "record": "author description and chapter data",
+      "methods": [
+        "Prepare an alpha background for page compositing",
+        "Finish the subject with outlines or a shadow catcher"
+      ],
+      "chapters": []
+    },
+    {
+      "topic": "Interior view",
+      "source": "https://www.youtube.com/watch?v=8fh7cq9DIOU",
+      "record": "author description and chapter data",
+      "methods": [
+        "Use distinct materials for surface and active site",
+        "Compose a view into the protein",
+        "Light for interior visibility"
+      ],
+      "chapters": []
+    },
+    {
+      "topic": "Flexible DNA schematic",
+      "source": "https://www.youtube.com/watch?v=kHUusPG0o1g",
+      "record": "author description and chapter data",
+      "methods": [
+        "Repeat a basic module",
+        "Apply editable deformation to the repeated geometry"
+      ],
+      "chapters": []
+    }
+  ],
+  "cover_project": {
+    "source": "https://www.dropbox.com/s/ux6ge2gooacuzum/cover_calb_share.blend?dl=0",
+    "sha256": "33a7f63abbc50715d430069e3fa2a88f2cc9cbe087f3e3fd90a44e8884b4e049",
+    "saved_scene": {
+      "saved_in": [
+        3,
+        1,
+        7
+      ],
+      "resolution": [
+        2480,
+        3508
+      ],
+      "scale_percent": 100,
+      "engine_on_open": "CYCLES",
+      "camera_type": "PERSP",
+      "lens_mm": 130.0,
+      "sensor_fit": "AUTO",
+      "sensor_mm": 36.0,
+      "dof": true,
+      "fstop": 0.5,
+      "focus_object": null,
+      "camera_overlays": 0,
+      "lights": [
+        {
+          "type": "POINT",
+          "energy": 50.0,
+          "color": [
+            1.0,
+            0.2865530848503113,
+            0.20555925369262695
+          ]
+        },
+        {
+          "type": "SUN",
+          "energy": 1.0,
+          "color": [
+            0.8823835253715515,
+            1.0,
+            0.5441708564758301
+          ]
+        }
+      ],
+      "object_types": {
+        "CAMERA": 1,
+        "LIGHT": 2,
+        "MESH": 7
+      },
+      "materials": [
+        "Dots Stroke",
+        "dummy_cover-01",
+        "Material.003",
+        "Material.008",
+        "Material.012",
+        "material_1",
+        "material_2",
+        "material_3",
+        "material_4"
+      ],
+      "geometry_node_operations": [
+        "FunctionNodeRandomValue",
+        "GeometryNodeDistributePointsOnFaces",
+        "GeometryNodeInstanceOnPoints",
+        "GeometryNodeJoinGeometry",
+        "GeometryNodeObjectInfo",
+        "GeometryNodeProximity",
+        "GeometryNodeRotateInstances",
+        "NodeGroupInput",
+        "NodeGroupOutput",
+        "ShaderNodeFloatCurve",
+        "ShaderNodeMath"
+      ],
+      "proof": {
+        "dimensions": [
+          248,
+          350
+        ],
+        "samples": 12,
+        "center_to_edge_luma": 2.62965598635932
+      }
+    }
+  },
+  "retrieved": "2026-12-07",
+  "measurements": {
+    "design": {
+      "blooming": {
+        "instances": 220,
+        "shared_meshes": 1,
+        "growth_changed_pixels": 6590
+      },
+      "presentation": {
+        "source_atoms": 43,
+        "meshes": 54,
+        "materials": 5,
+        "bounds_error_angstrom": 0.0
+      }
+    },
+    "rack_and_duplex": {
+      "rack": {
+        "bores": 4,
+        "filled_tubes": 4,
+        "changed_pixels": 3300
+      },
+      "duplex": {
+        "schematic_pairs": 18,
+        "turns": 1.75,
+        "changed_pixels": 10116
+      }
+    },
+    "paired_styles": {
+      "center_to_edge_luma_off_on": [
+        1.6665041492386223,
+        2.3417708142053626
+      ],
+      "shadow_pixels_outside_subject": 16181,
+      "visible_fold_changed_pixels": 5591
+    }
+  }
+}

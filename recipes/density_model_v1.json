@@ -1,0 +1,81 @@
+{
+  "id": "density_model_v1",
+  "meta": {
+    "kind": "still",
+    "version": 1,
+    "tags": [
+      "density",
+      "simulated",
+      "map"
+    ],
+    "seed": 41
+  },
+  "data": {
+    "source": "map",
+    "id": "myoglobin_model.mrc",
+    "chain": "*",
+    "model": 1,
+    "altloc": "A",
+    "isovalue": 0.65,
+    "stride": 1
+  },
+  "represent": {
+    "style": "density",
+    "color": {
+      "scheme": "uniform",
+      "palette": [
+        "#54b8c4"
+      ]
+    },
+    "ligand": "",
+    "width": 2.35,
+    "thickness": 0.42,
+    "loop_radius": 0.42,
+    "cutoff": 5.6,
+    "subdiv": 6,
+    "gap": 4.6
+  },
+  "annotate": [],
+  "stage": {
+    "preset": "journal_clean",
+    "background": "#E5E8E5",
+    "key_energy": 30,
+    "fill_energy": 14,
+    "rim_energy": 40,
+    "light_size": 1.5
+  },
+  "camera": {
+    "lens": 70,
+    "framing": 0.86,
+    "direction": [
+      -0.28,
+      -1,
+      0.25
+    ],
+    "dof": false,
+    "fstop": 8
+  },
+  "render": {
+    "engine": "cycles",
+    "samples": 12,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "view_transform": "AgX"
+  },
+  "animation": null,
+  "constraints": {
+    "no_clipping": true,
+    "allowed_objects": [
+      "density"
+    ]
+  },
+  "provenance": {
+    "source": "Procedural Gaussian C-alpha density computed from PDB 1MBO; illustrative model",
+    "author": "MOLVIZ",
+    "license": "CC0-1.0",
+    "confidence": "high",
+    "verified": "2026-12-07"
+  }
+}

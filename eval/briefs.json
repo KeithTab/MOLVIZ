@@ -1,0 +1,8 @@
+[
+  {"id":"two-chains","input":"1LZH.pdb","recipe":"hero_v1","brief":"Show the two lysozyme chains in the deposited coordinate frame as a centered light studio illustration."},
+  {"id":"lysozyme-sequence","input":"1AKI.cif","recipe":"figure_sequence_v1","brief":"On a light background, show the direction of progression along the lysozyme backbone using sequence colors."},
+  {"id":"short-peptide","input":"5WKD.pdb","recipe":"figure_vdw_v1","brief":"Make a clean element-colored space-filling figure of the seven-residue peptide, with the whole peptide visible."},
+  {"id":"paired-folds","input":"1LZH.pdb","recipe":"ribbon_topology_v1","brief":"Make the paths of both deposited chains legible as continuous flat ribbons wherever coordinates are connected."},
+  {"id":"single-backbone","input":"1AKI.cif","recipe":"hero_v1","brief":"Isolate the lysozyme backbone against a light background so the overall fold can be read."},
+  {"id":"peptide-order","input":"5WKD.pdb","recipe":"figure_sequence_v1","brief":"Color the peptide backbone by sequence progression and leave clear space around both termini."}
+]

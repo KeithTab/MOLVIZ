@@ -1,0 +1,11 @@
+{
+  "planner": {
+    "provider": "deepseek",
+    "model": "deepseek-flash"
+  },
+  "critic": {
+    "provider": "compatible",
+    "endpoint": "http://127.0.0.1:11434/v1",
+    "model": "gemma3:4b"
+  }
+}

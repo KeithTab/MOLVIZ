@@ -1,0 +1,82 @@
+{
+  "id": "chemistry_shadow_v1",
+  "meta": {
+    "kind": "still",
+    "version": 1,
+    "tags": [
+      "chemistry",
+      "contact shadow",
+      "compositing"
+    ],
+    "seed": 41
+  },
+  "data": {
+    "source": "pdb",
+    "id": "1ORC",
+    "chain": "*",
+    "model": 1,
+    "altloc": "A"
+  },
+  "represent": {
+    "style": "surface",
+    "color": {
+      "scheme": "element",
+      "palette": [
+        "#366B83",
+        "#8DABB1"
+      ]
+    },
+    "ligand": "",
+    "width": 2.35,
+    "thickness": 0.42,
+    "loop_radius": 0.42,
+    "cutoff": 5.6,
+    "subdiv": 6,
+    "gap": 4.6
+  },
+  "annotate": [],
+  "stage": {
+    "preset": "journal_clean",
+    "background": "#E4E7E8",
+    "key_energy": 42,
+    "fill_energy": 8,
+    "rim_energy": 21,
+    "light_size": 0.8
+  },
+  "camera": {
+    "lens": 70,
+    "framing": 0.74,
+    "direction": [
+      -0.28,
+      -1,
+      0.25
+    ],
+    "dof": false,
+    "fstop": 8
+  },
+  "render": {
+    "engine": "cycles",
+    "samples": 12,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "view_transform": "AgX",
+    "contact_shadow": true,
+    "transparent": true
+  },
+  "animation": null,
+  "constraints": {
+    "no_clipping": true,
+    "allowed_objects": [
+      "surface"
+    ]
+  },
+  "provenance": {
+    "source": "https://www.youtube.com/watch?v=2A7IYUKozl0",
+    "author": "MOLVIZ, adapted from Luminous Lab",
+    "license": "CC0-1.0",
+    "confidence": "medium",
+    "verified": "2026-12-07"
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "id": "ribbon_topology_v1",
+  "meta": {
+    "kind": "still",
+    "version": 1,
+    "tags": [
+      "figure",
+      "continuous_ribbon"
+    ],
+    "seed": 41
+  },
+  "data": {
+    "source": "pdb",
+    "id": "1ORC",
+    "chain": "*",
+    "model": 1,
+    "altloc": "A"
+  },
+  "represent": {
+    "style": "ribbon",
+    "color": {
+      "scheme": "sequence",
+      "palette": [
+        "#284D6A",
+        "#588273",
+        "#9F713B"
+      ]
+    },
+    "ligand": "",
+    "width": 2.35,
+    "thickness": 0.42,
+    "loop_radius": 0.42,
+    "cutoff": 5.6,
+    "subdiv": 6,
+    "gap": 4.6
+  },
+  "annotate": [],
+  "stage": {
+    "preset": "journal_clean",
+    "background": "#E5E8E5",
+    "key_energy": 30,
+    "fill_energy": 14,
+    "rim_energy": 40,
+    "light_size": 1.5
+  },
+  "camera": {
+    "lens": 70,
+    "framing": 0.86,
+    "direction": [
+      -0.28,
+      -1,
+      0.25
+    ],
+    "dof": false,
+    "fstop": 8
+  },
+  "render": {
+    "engine": "cycles",
+    "samples": 12,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "view_transform": "AgX"
+  },
+  "animation": null,
+  "constraints": {
+    "no_clipping": true,
+    "allowed_objects": [
+      "ribbon"
+    ]
+  },
+  "provenance": {
+    "source": "Original procedural studio study",
+    "author": "MOLVIZ",
+    "license": "CC0-1.0",
+    "confidence": "medium",
+    "verified": "2026-12-07"
+  }
+}

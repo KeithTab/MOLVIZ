@@ -1,0 +1,87 @@
+{
+  "id": "pocket_residue_v1",
+  "meta": {
+    "kind": "still",
+    "version": 1,
+    "tags": [
+      "protein",
+      "residue",
+      "callout"
+    ],
+    "seed": 41
+  },
+  "data": {
+    "source": "pdb",
+    "id": "1MBO",
+    "chain": "*",
+    "model": 1,
+    "altloc": "A"
+  },
+  "represent": {
+    "style": "cartoon",
+    "color": {
+      "scheme": "uniform",
+      "palette": [
+        "#366B83",
+        "#8DABB1"
+      ]
+    },
+    "ligand": "*",
+    "width": 2.35,
+    "thickness": 0.42,
+    "loop_radius": 0.42,
+    "cutoff": 5.6,
+    "subdiv": 6,
+    "gap": 4.6
+  },
+  "annotate": [
+    {
+      "type": "residue_label",
+      "color": "#252B39"
+    }
+  ],
+  "stage": {
+    "preset": "journal_clean",
+    "background": "#E5E8E5",
+    "key_energy": 30,
+    "fill_energy": 14,
+    "rim_energy": 40,
+    "light_size": 1.5
+  },
+  "camera": {
+    "lens": 70,
+    "framing": 0.86,
+    "direction": [
+      -0.78,
+      0.92,
+      -0.38
+    ],
+    "dof": false,
+    "fstop": 8
+  },
+  "render": {
+    "engine": "cycles",
+    "samples": 12,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "view_transform": "AgX"
+  },
+  "animation": null,
+  "constraints": {
+    "no_clipping": true,
+    "allowed_objects": [
+      "cartoon",
+      "callout",
+      "ball_stick"
+    ]
+  },
+  "provenance": {
+    "source": "Original procedural studio study",
+    "author": "MOLVIZ",
+    "license": "CC0-1.0",
+    "confidence": "medium",
+    "verified": "2026-12-07"
+  }
+}

@@ -1,0 +1,20 @@
+# Changelog
+
+## 0.10.0 · Standalone Linux desktop
+
+**MOLVIZ Studio ships as a single Linux x86_64 AppImage.** It includes CPython 3.12, the Tauri and WebKitGTK runtime, Blender 5.3.0, the MRC reader, and the bundled structures and presets. The desktop and embedded CLI run offline on bundled inputs. Systems without FUSE can extract and reuse the runtime automatically. [GitHub release](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.10.0)
+
+### Desktop and rendering
+
+- Import PDB or mmCIF coordinates, orbit and pan in the 3D viewport, and use the displayed camera for a Blender preview or full-resolution figure.
+- Choose among 19 presets in the Basic modeling, Luminous Lab and Brady Johnston libraries. Ligand-aware recipes adapt to the selected coordinates, including proteins without a ligand.
+- Export an editable Blender scene, PNG images, the effective recipe, scientific checks and input provenance. The desktop also supports density maps, brief planning, method mining, job cancellation and run history.
+- Configure the planner and vision critic independently. Local recipe selection is available out of the box.
+
+### Changes from the development builds
+
+The Linux Tauri interface replaced the earlier Qt desktop. Native Windows desktop packaging was retired. Host regression tests are grouped in `tests/`, and the Linux dependency locks are in `packaging/locks/`. Developers can build both the application wheel and AppImage with the project interpreter. [Build guide](docs/DESKTOP.md#verify-or-build)
+
+### Verification
+
+The desktop was tested on x86_64 Ubuntu 22.04 under WSL with external networking disabled and the source checkout, Conda and system Blender hidden. The packaged application rendered 1LMB from the interactive camera, completed planning, mining and evaluation, and rendered the bundled MRC grid from its CLI. Preview and full-resolution camera parameters agreed to an absolute tolerance of 1e-9. These renders used Cycles CPU. The host suite passed 42 tests and seven subtests.

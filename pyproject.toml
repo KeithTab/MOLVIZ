@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools==80.1.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "molviz"
+version = "0.10.0"
+description = "A deterministic biomolecular scene compiler for Blender"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+eval = ["pytest==9.2.0", "numpy==2.4.3"]
+agent = []
+mining = []
+desktop = ["numpy>=1.26", "pytauri-wheel==0.8.0; sys_platform == 'linux'", "anyio>=4,<5; sys_platform == 'linux'"]
+
+[project.scripts]
+molviz = "molviz.cli:run"
+
+[project.gui-scripts]
+molviz-studio = "molviz.desktop.native:run"
+
+[tool.setuptools]
+packages = ["molviz", "molviz.eval", "molviz.agent", "molviz.mining", "molviz.desktop"]
+package-dir = {"molviz" = "."}
+
+[tool.setuptools.package-data]
+molviz = ["assets/*.pdb", "assets/*.cif", "assets/*.mrc", "eval/*.json", "eval/tauri_smoke.js", "agent/models.example.json", "assets/SOURCES.md", "recipes/*.json", "eval/golden/*.png", "eval/RUBRIC.md", "docs/tutorials/*.md", "desktop/tauri.conf.json", "desktop/capabilities/*.json", "desktop/web/*", "desktop/web/fonts/*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
