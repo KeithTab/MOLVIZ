@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from tempfile import mkdtemp
 
-from molviz.agent.provider import load_models
+from molviz.agent.provider import model_clients
 from molviz.cli import ROOT
 from molviz.config import Recipe
 
@@ -153,9 +153,9 @@ def prepare(workspace, workflow, fields):
             recipe.save(file)
             args += ["--recipe" if workflow == "render" else "--template", str(file)]
         if models is not None:
+            model_clients(models, resolve=False)
             file = folder / "models.json"
             write_json(file, models)
-            load_models(file)
             args += ["--model-config", str(file)]
         job.outputs.mkdir()
         dest = job.outputs / "report.json" if workflow == "eval" else job.outputs
@@ -172,7 +172,7 @@ def prepare(workspace, workflow, fields):
 class Worker:
     """A separate process tree with an on-disk log that the UI tails."""
 
-    def __init__(self, job, blender, cache):
+    def __init__(self, job, blender, cache, *, model_keys=None):
         self.job = job
         env = dict(
             os.environ,
@@ -185,12 +185,14 @@ class Worker:
         if blender:
             env["MOLVIZ_BLENDER"] = blender
         command = [sys.executable, str(ROOT / "cli.py"), *job.record["arguments"]]
+        if model_keys:
+            command.append("--model-keys-stdin")
         self.cancelled = False
         with (job.folder / "console.log").open("wb") as stream:
             try:
                 self.process = subprocess.Popen(
                     command,
-                    stdin=subprocess.DEVNULL,
+                    stdin=subprocess.PIPE if model_keys else subprocess.DEVNULL,
                     stdout=stream,
                     stderr=subprocess.STDOUT,
                     env=env,
@@ -199,6 +201,12 @@ class Worker:
             except OSError as exc:
                 job.save("Failed", error=str(exc))
                 raise
+        if model_keys:
+            try:
+                with self.process.stdin as channel:
+                    channel.write(json.dumps(model_keys).encode("utf-8"))
+            except BrokenPipeError:
+                pass  # Startup failures are reported in the worker log and by poll().
         job.save("Running", pid=self.process.pid)
 
     def cancel(self):

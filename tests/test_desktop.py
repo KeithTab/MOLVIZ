@@ -74,3 +74,36 @@ models="{\"planner\": {\"provider\": \"ollama\", \"model\": \"\\u672c\\u5730\"},
     assert studio.settings["models"]["planner"]["model"] == "本地"
     current = studio.preferences(str(tmp_path), "", EMPTY_MODELS)
     assert Workbench(tmp_path).settings == current
+
+
+def test_private_model_keys_survive_restart_and_stay_bound_to_their_role_and_service(tmp_path):
+    service = Workbench(tmp_path)
+    roles = {
+        "planner": {"provider": "openai", "model": "text", "api_key": " fixture-first "},
+        "critic": {"model": "vision", "api_key": "fixture-second"},
+    }
+    def save(models):
+        return service.preferences(str(tmp_path / "jobs"), "", models)["models"]
+
+    public = save(roles)
+    assert all(spec["has_api_key"] for spec in public.values())
+    assert "fixture-" not in json.dumps(public)
+    assert service.settings_file.stat().st_mode & 0o777 == 0o600
+    service = Workbench(tmp_path)
+    assert service.bootstrap()["settings"]["models"] == public
+    public["planner"]["model"] = "different-model"
+    public["critic"]["api_key"] = "replacement"
+    public = save(public)
+    assert service._model_keys == {"planner": "fixture-first", "critic": "replacement"}
+    public["planner"]["endpoint"] = "https://example.invalid/v1"
+    del public["critic"]["has_api_key"]
+    assert not any(spec.get("has_api_key") for spec in save(public).values())
+    assert Workbench(tmp_path)._model_keys == {}
+
+
+def test_invalid_direct_key_preserves_previous_settings(tmp_path):
+    service = Workbench(tmp_path)
+    service.preferences(str(tmp_path), "", {"planner": {"model": "text", "api_key": "original"}})
+    with pytest.raises(ValueError, match="without spaces"):
+        service.preferences(str(tmp_path), "", {"planner": {"model": "text", "api_key": "one\ntwo"}})
+    assert Workbench(tmp_path)._model_keys == {"planner": "original"}

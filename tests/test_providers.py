@@ -75,6 +75,18 @@ class ProviderTests(unittest.TestCase):
                 body["generationConfig"]["responseMimeType"], "application/json"
             )
 
+    def test_openai_responses_only_model(self):
+        client = ModelClient(provider="openai", model="from-catalog", api_key="fixture")
+        rejection = urllib.error.HTTPError(client.url, 400, "Bad request", None,
+                         io.BytesIO(b'{"error":{"message":"Use the Responses API for this model."}}'))
+        response = {"output": [{"type": "message", "content": [{"type": "output_text", "text": "{}"}]}]}
+        with patch("agent.provider.urllib.request.urlopen",
+                   side_effect=[rejection, io.BytesIO(json.dumps(response).encode())]) as call:
+            self.assertEqual(client.ask("Return JSON.", {"test": True}), {})
+        request = call.call_args.args[0]
+        self.assertEqual(request.full_url, client.base + "/responses")
+        self.assertEqual(json.loads(request.data)["model"], "from-catalog")
+
     def test_vendor_chat_and_proxy_keys(self):
         response = {"choices": [{"message": {"content": "{}"}}]}
         with patch.dict(
@@ -132,6 +144,20 @@ class ProviderTests(unittest.TestCase):
         ):
             with self.assertRaisesRegex(ValueError, "HTTP 401"):
                 client.ask("json", {})
+
+    def test_direct_keys_take_precedence_in_each_protocol(self):
+        for provider, header, expected in [
+            ("openai", "Authorization", "Bearer direct"),
+            ("deepseek", "Authorization", "Bearer direct"),
+            ("compatible", "Authorization", "Bearer direct"),
+            ("anthropic", "X-api-key", "direct"),
+            ("gemini", "X-goog-api-key", "direct"),
+        ]:
+            with self.subTest(provider=provider), patch.dict(os.environ, {"OLD_KEY": "ambient"}):
+                client = ModelClient(model="example", provider=provider, api_key_env="OLD_KEY", api_key="direct")
+                req = client._request("Return JSON.", "{}", None)
+                self.assertEqual(req.get_header(header), expected)
+                self.assertNotIn(b"direct", req.data)
 
     def test_cli_role_configuration(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(

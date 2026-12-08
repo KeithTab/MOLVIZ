@@ -1273,3 +1273,15 @@ h3 {
     linear-gradient(#7a9e95, #7a9e95) left bottom / 8px 1px no-repeat,
     linear-gradient(#7a9e95, #7a9e95) right bottom / 8px 1px no-repeat;
 }
+
+.service-suggestions {
+  max-width: min(520px, 90vw);
+  max-height: min(360px, var(--radix-dropdown-menu-content-available-height));
+  overflow-y: auto;
+}
+.catalog-message {
+  max-width: 310px;
+  padding: 6px 9px;
+  font-size: 12px;
+  color: var(--gray-11);
+}

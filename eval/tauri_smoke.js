@@ -94,19 +94,26 @@ async function exercise({ structure, assignments }) {
     const model = "Planner Model ID",
       endpoint = "Planner Endpoint";
     await pick(endpoint, "http://127.0.0.1:1234/v1");
-    await pick(model, "google/gemma-3-4b");
+    await openMenu(model);
+    (await wait(() => item("menuitem", "Follow newest dated model"))).click();
+    await wait(
+      () => field(model)?.placeholder === "Following newest dated model",
+    );
+    await openMenu(model);
+    await wait(() => item("menuitem", "server-model-2"));
+    (await wait(() => item("menuitem", "Refresh model list"))).click();
+    (await wait(() => item("menuitem", "server-model-3"))).click();
+    await wait(() => field(model)?.value === "server-model-3");
     await provider("Image critic", "DeepSeek");
     const critic = field("Image critic Model ID");
     critic.focus();
     key(critic, "ArrowDown");
-    const flash = await wait(() => item("menuitem", "deepseek-flash"));
-    if (item("menuitem", "deepseek-v4-pro"))
-      throw Error("Text-only model offered to the image critic");
+    const flash = await wait(() => item("menuitem", "server-vision"));
     await wait(() => document.activeElement === flash);
     key(flash, "Enter");
     await wait(
       () =>
-        critic.value === "deepseek-flash" && document.activeElement === critic,
+        critic.value === "server-vision" && document.activeElement === critic,
     );
     await openMenu("Image critic Endpoint");
     key(
@@ -120,16 +127,29 @@ async function exercise({ structure, assignments }) {
       );
     input(field(model), "my-lab-model");
     input(field(endpoint), "http://localhost:4321/v1");
+    const keyField = () => field("Planner API key");
+    if (keyField().type !== "password")
+      throw Error("API key field should mask input");
+    input(keyField(), "desktop-smoke-fixture");
     await click("Save settings");
     await wait(() => !document.querySelector('[role="dialog"]'));
     await click("Model services");
     await wait(() => field(model)?.value === "my-lab-model");
     if (
       field(endpoint).value !== "http://localhost:4321/v1" ||
-      field("Image critic Model ID").value !== "deepseek-flash" ||
+      keyField().value !== "" ||
+      !find("Remove Planner API key") ||
+      field("Image critic Model ID").value !== "server-vision" ||
       field("Image critic Endpoint").value !== ""
     )
       throw Error("Saved model roles changed on reopening settings");
+    await click("Remove Planner API key");
+    await click("Save settings");
+    await wait(() => !document.querySelector('[role="dialog"]'));
+    await click("Model services");
+    await wait(() => keyField());
+    if (find("Remove Planner API key"))
+      throw Error("Removed key still marked as saved");
     await provider("Planner", "Local rules");
     await provider("Image critic", "Manual review");
     await click("Save settings");

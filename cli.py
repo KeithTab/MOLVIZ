@@ -1,6 +1,7 @@
 """MOLVIZ host and Blender entry point."""
 
 import argparse
+import fcntl
 import importlib.util
 import os
 import re
@@ -215,24 +216,12 @@ def main(argv=None):
 
 @contextmanager
 def publication_lock(out):
-    if os.name == "nt":
-        import msvcrt
-
-        # All publishers lock byte zero. Closing the handle releases the lock,
-        # even on worker failure. Keep the filename stable between acquisitions.
-        with (out / ".molviz.lock").open("a+b") as lock:
-            lock.seek(0)
-            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
-            yield
-    else:
-        import fcntl
-
-        lock = os.open(out, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            yield
-        finally:
-            os.close(lock)
+    lock = os.open(out, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(lock)
 
 
 def publish(stage, out):

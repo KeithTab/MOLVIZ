@@ -4,8 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "molviz"
-version = "0.10.1"
+version = "0.11.0"
 description = "A deterministic biomolecular scene compiler for Blender"
+classifiers = ["Operating System :: POSIX :: Linux"]
 requires-python = ">=3.12"
 dependencies = []
 

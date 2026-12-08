@@ -12,11 +12,17 @@
 
 ![MOLVIZ Studio showing myoglobin in the interactive viewport, with the camera inspector and preset library open](docs/studio.png)
 
-MOLVIZ Studio turns PDB and mmCIF coordinates or an MRC density map into an editable Blender scene. Position a structure by hand, choose a visual preset, and export a figure together with the recipe and input provenance. The Linux desktop runs locally and includes Blender 5.3.
+MOLVIZ Studio turns PDB and mmCIF coordinates or an MRC density map into an editable Blender scene. Position a structure by hand, choose a visual preset, and export a figure together with the recipe and input provenance. The desktop runs locally and includes Blender 5.3.
+
+## Model services in 0.11.0
+
+In **Brief planner → Model services**, select a provider, enter your key, and open **Model ID** to read the models available to that account. [Desktop guide](docs/DESKTOP.md)
+
+Choose **Follow newest dated model** to resolve the latest creation date on each run when the provider supplies dates. The run log records the model ID actually used. You can also pin an ID or use a provider's rolling alias.
 
 ## Make your first figure
 
-1. **Open Studio.** Download the 615 MiB AppImage and double-click it in a graphical Linux session or WSLg. If a transfer clears the executable bit, enable **Allow executing file as program** in the file properties. [Download v0.10.1][appimage]
+1. **Open Studio.** Download the 615 MiB AppImage and double-click it in a graphical Linux session or WSLg. If a transfer clears the executable bit, enable **Allow executing file as program** in the file properties. [Download v0.11.0][appimage]
 2. **Compose the view.** Studio opens with the bundled myoglobin structure, **1MBO**. Drag to orbit, right-drag to pan, scroll to zoom, and double-click an atom to center it. To use your own coordinates, choose **Import structure**.
 3. **Render.** Choose a preset, keep **Composition → Interactive 3D view** selected, then click **Render preview** or **Render figure**. Run history gives you the PNG, editable `.blend` scene, effective recipe and input hash.
 
@@ -43,7 +49,7 @@ The tutorial studies document which techniques were reproduced and how their con
 Run this from the directory containing the downloaded AppImage. It renders the bundled 1MBO structure with the ligand-pocket preset into a new output directory.
 
 ```bash
-./MOLVIZ-Studio-0.10.1-linux-x86_64.AppImage --cli render \
+./MOLVIZ-Studio-0.11.0-linux-x86_64.AppImage --cli render \
   --recipe pocket_cpk_v1 --pdb 1MBO --out figures/myoglobin
 ```
 
@@ -64,7 +70,7 @@ bash setup.sh
 .conda/molviz/bin/python -m pytest -q
 ```
 
-The root Python modules implement the scene compiler. `desktop/` hosts Tauri and the bundled frontend, `studio/src/` contains the React interface, and `packaging/` builds the Linux release. [Architecture](docs/DESIGN.md) · [Build the AppImage](docs/DESKTOP.md#verify-or-build) · [Changelog](CHANGELOG.md)
+The root Python modules implement the scene compiler. `desktop/` hosts Tauri and the bundled frontend, `studio/src/` contains the React interface, and `packaging/` builds the Linux AppImage. [Architecture](docs/DESIGN.md) · [Build the AppImage](docs/DESKTOP.md#verify-or-build) · [Changelog](CHANGELOG.md)
 
-[appimage]: https://github.com/KeithTab/MOLVIZ/releases/download/v0.10.1/MOLVIZ-Studio-0.10.1-linux-x86_64.AppImage
-[release]: https://github.com/KeithTab/MOLVIZ/releases/tag/v0.10.1
+[appimage]: https://github.com/KeithTab/MOLVIZ/releases/download/v0.11.0/MOLVIZ-Studio-0.11.0-linux-x86_64.AppImage
+[release]: https://github.com/KeithTab/MOLVIZ/releases/tag/v0.11.0

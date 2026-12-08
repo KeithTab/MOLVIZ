@@ -244,7 +244,13 @@ def main():
         type=Path,
         help="JSON file with independent planner and critic roles",
     )
+    parser.add_argument(
+        "--model-keys-stdin", action="store_true",
+        help="Read a JSON object of role API keys from stdin with --model-config",
+    )
     args = parser.parse_args()
+    if args.model_keys_stdin and not args.model_config:
+        parser.error("--model-keys-stdin requires --model-config.")
     if args.model_config:
         if any(
             (
@@ -258,7 +264,8 @@ def main():
             parser.error(
                 "--model-config supplies both roles. Use shared model options separately."
             )
-        planner, critic = load_models(args.model_config)
+        keys = json.load(sys.stdin) if args.model_keys_stdin else None
+        planner, critic = load_models(args.model_config, api_keys=keys)
     else:
         provider = args.provider or "compatible"
         model_id = args.model or os.getenv("MOLVIZ_MODEL")

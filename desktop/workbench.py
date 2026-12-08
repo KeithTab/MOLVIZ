@@ -13,7 +13,8 @@ from tempfile import NamedTemporaryFile
 
 import numpy as np
 
-from molviz.agent.provider import PROVIDERS, load_models
+from molviz.agent.catalog import list_models
+from molviz.agent.provider import PROVIDERS, ModelService, model_clients
 from molviz.cli import ROOT, blender_bin, source, source_kind
 from molviz.config import (
     PROJECT_LIBRARIES,
@@ -119,6 +120,7 @@ class Workbench:
             if self.settings_file.is_file()
             else defaults(self.settings_file.with_name("Studio.conf"))
         )
+        self._model_keys = self.settings.pop("model_keys", {})
         self.cache = (
             Path(os.getenv("XDG_CACHE_HOME", Path.home() / ".cache"))
             / "MOLVIZ/Studio/structures"
@@ -131,6 +133,42 @@ class Workbench:
     @property
     def workspace(self):
         return Path(self.settings["workspace"]).expanduser().resolve()
+
+    def public_settings(self):
+        with self.lock:
+            models = {
+                role: {**spec, "has_api_key": True} if role in self._model_keys and spec else spec
+                for role, spec in self.settings["models"].items()
+            }
+            return {**self.settings, "models": models}
+
+    def _model_preferences(self, models):
+        # Return portable role configurations and the private keys to save atomically.
+        if not isinstance(models, dict):
+            raise ValueError("Supply model settings by role.")
+        roles, keys = {}, {}
+        for role, spec in models.items():
+            if not isinstance(spec, dict):
+                roles[role] = spec
+                continue
+            spec = dict(spec)
+            typed = spec.pop("api_key", "")
+            keep = spec.pop("has_api_key", False)
+            if not isinstance(typed, str):
+                raise ValueError("Enter an API key as text.")
+            if key := typed.strip():
+                keys[role] = key
+                spec.pop("api_key_env", None)
+            elif keep and role in self._model_keys:
+                old = self.settings["models"][role]
+                provider = spec.get("provider", "compatible")
+                if provider == old.get("provider", "compatible") and provider in PROVIDERS:
+                    base = PROVIDERS[provider][1]
+                    if (spec.get("endpoint") or base) == (old.get("endpoint") or base):
+                        keys[role] = self._model_keys[role]
+            roles[role] = spec
+        model_clients(roles, api_keys=keys, resolve=False)
+        return roles, keys
 
     def bootstrap(self):
         recipes = {
@@ -148,7 +186,7 @@ class Workbench:
             libraries=LIBRARIES,
             recipes=recipes,
             thumbnails=thumbs,
-            settings=self.settings,
+            settings=self.public_settings(),
             model_endpoints={name: base for name, (_, base, _) in PROVIDERS.items()},
             blender=blender_bin(),
             note=str(ROOT / "docs/tutorials/IMPORT_METHOD.md"),
@@ -169,7 +207,7 @@ class Workbench:
             blender=blender,
             models=models,
         )
-        with self.lock, NamedTemporaryFile(mode="w+", dir=folder) as f:
+        with self.lock:
             if (
                 self.worker
                 and self.worker.poll() is None
@@ -178,14 +216,13 @@ class Workbench:
                 raise ValueError(
                     "Finish or cancel the active job before switching workspaces."
                 )
-            json.dump(models, f)
-            f.flush()
-            load_models(Path(f.name))
+            settings["models"], keys = self._model_preferences(models)
             with NamedTemporaryFile(mode="w", dir=folder, delete=False) as dest:
-                json.dump(settings, dest, indent=2)
+                json.dump({**settings, "model_keys": keys}, dest, indent=2)
             os.replace(dest.name, self.settings_file)
             self.settings = settings
-        return settings
+            self._model_keys = keys
+            return self.public_settings()
 
     def structure(self, value, recipe, kind=None):
         recipe = resolved(Recipe(recipe))
@@ -280,9 +317,25 @@ class Workbench:
         return result
 
     def model_config(self, path):
-        path = Path(path)
-        load_models(path)
-        return {**EMPTY_MODELS, **json.loads(path.read_bytes())}
+        models = json.loads(Path(path).read_bytes())
+        model_clients(models, resolve=False)
+        return {**EMPTY_MODELS, **models}
+
+    def model_catalog(self, role, provider, endpoint=None, api_key=None, use_saved=False):
+        if role not in EMPTY_MODELS or provider not in PROVIDERS:
+            raise ValueError("Select a model role and provider.")
+        base = (endpoint or PROVIDERS[provider][1]).rstrip("/")
+        key_env = None
+        with self.lock:
+            old = self.settings["models"].get(role) or {}
+            same = (old.get("provider", "compatible") == provider and
+                    (old.get("endpoint") or PROVIDERS[provider][1]).rstrip("/") == base)
+            if same and use_saved:
+                api_key = api_key or self._model_keys.get(role)
+                key_env = old.get("api_key_env")
+        service = ModelService(base, provider=provider, api_key=(api_key or "").strip() or None,
+                               api_key_env=key_env)
+        return list_models(service, role)
 
     def start(self, workflow, fields, version=None):
         with self.lock:
@@ -296,8 +349,14 @@ class Workbench:
                     raise ValueError(
                         "The structure changed on disk. Import it again before rendering."
                     )
+            keys = None
+            if workflow == "agent":
+                models = fields.get("models", self.settings["models"])
+                fields = {**fields, "models": models}
+                if models == self.settings["models"]:
+                    keys = self._model_keys
             job = prepare(self.workspace, workflow, fields)
-            self.worker = Worker(job, self.settings["blender"], self.cache)
+            self.worker = Worker(job, self.settings["blender"], self.cache, model_keys=keys)
             return job.folder.name
 
     def status(self):

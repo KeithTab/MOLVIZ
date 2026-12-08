@@ -1,6 +1,6 @@
 # Command-line guide
 
-Examples below use `molviz` from the active project environment. With the standalone desktop release, replace `molviz` with `./MOLVIZ-Studio-0.10.1-linux-x86_64.AppImage --cli`. Run the source verification scripts from the project root.
+Examples below use `molviz` from the active project environment. With the standalone desktop release, replace `molviz` with `./MOLVIZ-Studio-0.11.0-linux-x86_64.AppImage --cli`. Run the source verification scripts from the project root.
 
 ## Render a structure
 
@@ -49,6 +49,8 @@ Without a configured model, the agent retrieves from the local library, checks s
 
 The planner receives the brief, candidate recipes and editable fields. The critic receives the brief, selected recipe, rubric and rendered PNG. Each role can use its own model and endpoint. The selected provider and model IDs appear in run.json. The compiler, source checks and final Blender render run on the workstation.
 
+Set `"follow_latest": true` in a role object in place of its model ID to resolve the newest dated catalog entry for that role at job startup. Providers without creation dates can use an explicit model ID or a vendor-supplied rolling alias.
+
 | --provider | Protocol | Default credential variable |
 |---|---|---|
 | compatible | OpenAI-compatible Chat Completions, defaulting to local Ollama at http://127.0.0.1:11434/v1 | MOLVIZ_API_KEY, optional |
@@ -79,6 +81,8 @@ molviz agent --model-config agent/models.example.json --max-rounds 3 \
 ```
 
 The JSON file accepts planner and critic objects. Each object requires a model ID and optionally sets provider, endpoint (the protocol's base URL), and api_key_env (the name of a credential variable). An omitted or null planner uses the local rules. An omitted or null critic skips model scoring. The file supplies both roles independently of shared-model environment settings. A custom proxy for a named vendor can select its own credential via api_key_env. The critic must support images. Vision scores are validated against the fixed rubric, and the loop retains the highest-scoring valid preview across at most three rounds.
+
+Studio accepts keys directly in **Brief planner → Model services**. For an integration that already holds credentials in memory, pass `--model-config FILE --model-keys-stdin` and send a JSON object on standard input, keyed by `planner` and/or `critic`. A supplied key takes precedence for that role. [Desktop model settings](DESKTOP.md#files-and-model-settings)
 
 The vendor references describe the request formats and current model IDs. [OpenAI Chat Completions](https://platform.openai.com/docs/api-reference/chat/create) · [DeepSeek API](https://api-docs.deepseek.com/) · [Anthropic Messages](https://platform.claude.com/docs/en/api/messages/create) · [Gemini generateContent](https://ai.google.dev/api/generate-content) · [Ollama Gemma 3](https://ollama.com/library/gemma3:4b)
 

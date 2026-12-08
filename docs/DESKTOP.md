@@ -6,10 +6,10 @@ MOLVIZ Studio on Linux uses Tauri 2 through PyTauri, React, Radix Themes and Thr
 
 ## Standalone Linux executable
 
-Download the AppImage from the GitHub release and open it from a Linux file manager or a WSLg graphical session. [Linux release](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.10.1) The single executable contains CPython 3.12, NumPy, Tauri, GTK 3, WebKitGTK 4.1, Blender 5.3.0 with its density reader, the complete preset library and the offline structures. After copying the file, its properties must allow execution. You can also launch it directly in a terminal.
+Download the 0.11.0 AppImage and open it from a Linux file manager or a WSLg graphical session. [Linux release](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.11.0) The single executable contains CPython 3.12, NumPy, Tauri, GTK 3, WebKitGTK 4.1, Blender 5.3.0 with its density reader, the preset library and the offline structures. After copying the file, enable execution in its properties. You can also launch it from the directory containing the AppImage.
 
 ```bash
-./MOLVIZ-Studio-0.10.1-linux-x86_64.AppImage
+./MOLVIZ-Studio-0.11.0-linux-x86_64.AppImage
 ```
 
 The release targets x86_64 graphical Linux with glibc 2.35 or later. The host supplies a display, fonts and graphics drivers. WSL2 uses WSLg for the window. Bundled inputs support offline rendering. Fetching a new accession and using a remote model still require their respective services.
@@ -19,7 +19,7 @@ With FUSE available, the AppImage runtime mounts the bundled files. On a system 
 Pass `--version` to check the release or `--cli` to use the embedded command-line tools. For example, this preview uses the included coordinates and Blender.
 
 ```bash
-./MOLVIZ-Studio-0.10.1-linux-x86_64.AppImage --cli render --recipe hero_v1 --pdb 1ORC --preview --out ./portrait
+./MOLVIZ-Studio-0.11.0-linux-x86_64.AppImage --cli render --recipe hero_v1 --pdb 1ORC --preview --out ./portrait
 ```
 
 ## Run from a Linux development checkout
@@ -97,7 +97,7 @@ The job's recipe.json records the interactive camera for reuse with the same inp
 | Workspace | Inputs and controls | Outputs |
 |---|---|---|
 | Render studio | Select a visual preset or load a custom JSON recipe in the editor. Choose coordinates or a map by file or accession. Adjust engine, compute device and samples. The JSON editor exposes camera, material, selection, resolution and density fields. | Preview or full PNG, editable Blender scene, scene manifest and provenance |
-| Brief planner | Enter an English or Chinese brief, an optional structure, up to three rounds and model roles. **Settings → Model services** accepts independent provider, model, endpoint and credential variable for the planner and critic. It can import the existing role JSON format. | Round previews, audit events, selected recipe, final render and Blender scene |
+| Brief planner | Enter an English or Chinese brief, an optional structure, up to three rounds and model roles. **Settings → Model services** accepts a separate provider, model, endpoint and API key for the planner and critic. It can import the existing role JSON format. | Round previews, audit events, selected recipe, final render and Blender scene |
 | Method mining | Select a method note, registered source URL, template recipe and optional structure. The example note is preloaded. | Candidate recipe, visual preview, editable scene and a line-referenced method record |
 | Evaluation | Choose recipe regression, first-pass review or bilingual retrieval. First-pass review also accepts assignment, primary rating and human rating files. | JSON report and the suite's retained evidence |
 | Run history | Select a previous job in the current workspace. | Rendered images, reports, settings snapshots and console logs |
@@ -110,11 +110,17 @@ Click the rendered image to open its viewer. Choose **1:1**, **Fit**, **Zoom in*
 
 Open **Brief planner → Model services** and choose a provider for **Planner** or **Image critic**. In either role, click the arrow beside **Model ID** or **Endpoint** to pick a suggestion, or type directly into the field. With the cursor in a field, press **↓** to open its menu, **Enter** to select or **Esc** to dismiss it. Select **Save settings** to use the choices in future runs.
 
-For an **OpenAI-compatible** service, choose the endpoint first. The Ollama, LM Studio and vLLM addresses each show model IDs in the format that server typically uses. For a custom address, use the ID exposed by your server. Model suggestions are bundled examples available offline. The image critic menu lists models with image input. Clearing the endpoint restores the provider's default address, shown in the field.
+Choose the endpoint and enter the API key, then open **Model ID**. Studio requests the current model list from that endpoint using the role's credentials. OpenAI, DeepSeek and local compatible servers use `/models`. Anthropic and Gemini use their native model lists, including additional pages. Reopen the menu or choose **Refresh model list** to check again. Entries with provider-supplied creation dates appear newest first. Other entries retain server order. A saved ID stays selected until you choose another.
+
+The critic menu omits entries explicitly marked as text-only. **Vision unreported** means the provider does not publish the input modalities for that ID. An endpoint with restricted or unsupported model listing still accepts a manually entered ID. The server must support the selected role's inference protocol. [OpenAI models](https://developers.openai.com/api/reference/resources/models/methods/list) · [Anthropic models](https://platform.claude.com/docs/en/api/models/list) · [Gemini models](https://ai.google.dev/api/models) · [DeepSeek models](https://api-docs.deepseek.com/api/list-models/)
 
 Preferences sets the output workspace, initially Documents/MOLVIZ. Each job gets a unique directory containing job.json, console.log and output/. Render and mining jobs also snapshot the submitted recipe. Planning jobs snapshot the role configuration. **Cancel job** cancels the worker and its child processes. The job status and existing evidence stay available in Run history.
 
-The default planner uses local rules and leaves the visual review pending. External model services receive data only when selected. Enter the name of an environment variable for a credential. Start the application from an environment that contains the variable. Linux persists preferences in `$XDG_CONFIG_HOME/MOLVIZ/workbench.json` (normally ~/.config/MOLVIZ/workbench.json). On first launch it reads the workspace, Blender path and model roles from an existing Studio.conf. The desktop launcher caches newly downloaded structure files in the platform's user cache.
+When the catalog supplies creation dates, **Follow newest dated model** rechecks the service at the start of each planning job. It selects the newest dated entry available for that role, using provider order to break ties. Each job keeps the resolved model ID for all rounds and records it in `run.json`. On endpoints that omit dates, select an ID or a rolling alias offered by the provider. An endpoint that stops providing dates reports an error for a saved follow policy.
+
+Paste the provider's key into **API key** and select **Save settings**. Each role has its own key. Leave the field empty for a local service that runs without authentication. Reopening the dialog shows a saved-key placeholder. Paste a replacement or click **Remove**, then save. Switching providers or changing the endpoint clears the saved key for that role. Existing environment-based configurations still work.
+
+Studio stores saved keys in the current user’s preferences as plain text. The preferences file uses mode `0600`. The agent receives them through its input pipe. Job snapshots, console logs and exported recipes omit the keys. The default planner uses local rules and leaves visual review pending. Linux persists preferences in `$XDG_CONFIG_HOME/MOLVIZ/workbench.json` (normally ~/.config/MOLVIZ/workbench.json). On first launch it reads the workspace, Blender path and model roles from an existing Studio.conf. The desktop launcher caches newly downloaded structure files in the platform's user cache.
 
 ## Verify or build
 
@@ -135,7 +141,7 @@ The native test imports a coordinate file in the real webview, adjusts its camer
 
 ```bash
 .conda/molviz/bin/python -m pytest -q
-./dist/MOLVIZ-Studio-0.10.1-linux-x86_64.AppImage --verify-desktop out/tauri
+./dist/MOLVIZ-Studio-0.11.0-linux-x86_64.AppImage --verify-desktop out/tauri
 ```
 
 The local webview uses the precompiled PyTauri binding. The Node build bundles the selected Radix components and fonts into the release. The Python renderer receives camera and recipe data over Tauri IPC. [PyTauri wheel](https://pytauri.github.io/pytauri/latest/usage/pytauri-wheel/) · [Radix Themes](https://www.radix-ui.com/themes/docs/overview/getting-started)

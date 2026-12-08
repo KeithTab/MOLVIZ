@@ -22,6 +22,15 @@ def exercise(out):
     original = workbench.Workbench
 
     class Isolated(original):
+        catalog_reads = 0
+
+        def model_catalog(self, role, provider, **kwargs):
+            # Exercise discovery in the webview without consuming an account's credentials.
+            if role == "planner" and provider == "compatible":
+                self.catalog_reads += 1
+                return [{"id": f"server-model-{self.catalog_reads}", "vision": None, "created": 1}]
+            return [{"id": "server-vision", "vision": True}]
+
         def __init__(self):
             super().__init__(folder)
             self.settings.update(
@@ -62,9 +71,9 @@ def exercise(out):
     workbench.Workbench = Isolated
     fixture = folder / "assignment.json"
     fixture.write_text(
-        json.dumps(json.loads((ROOT / "eval/briefs.json").read_text())[:1])
+        json.dumps(json.loads((ROOT / "eval/briefs.json").read_bytes())[:1])
     )
-    script = (Path(__file__).with_name("tauri_smoke.js")).read_text()
+    script = (Path(__file__).with_name("tauri_smoke.js")).read_text(encoding="utf-8")
     args = dict(structure=str(ROOT / "assets/1LMB.pdb"), assignments=str(fixture))
 
     def setup(app):

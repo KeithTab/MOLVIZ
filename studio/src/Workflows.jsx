@@ -80,7 +80,11 @@ export function Workflow({
             onClick={openSettings}
           >
             <SlidersHorizontal size={16} /> Model services{" "}
-            <span>{settings.models.planner?.model || "Local rules"}</span>
+            <span>
+              {settings.models.planner?.follow_latest
+                ? "Newest dated model"
+                : settings.models.planner?.model || "Local rules"}
+            </span>
           </button>
         </>
       )}
@@ -140,15 +144,7 @@ export function Workflow({
         </>
       )}
       <div className="modal-actions">
-        <Button
-          disabled={busy}
-          onClick={() =>
-            start(page, {
-              ...d,
-              ...(page === "agent" ? { models: settings.models } : {}),
-            })
-          }
-        >
+        <Button disabled={busy} onClick={() => start(page, d)}>
           <Play size={15} />
           Run{" "}
           {page === "agent"

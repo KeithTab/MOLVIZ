@@ -26,6 +26,7 @@ def launch(*, setup=None):
             "preferences",
             "recipe",
             "model_config",
+            "model_catalog",
             "start",
             "cancel",
             "status",

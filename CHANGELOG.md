@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.0 · Live model discovery
+
+- Model ID menus query the selected service and account on open and on refresh. Manual IDs and previously saved selections remain available.
+- Each model role can follow the newest dated catalog entry at job start. The run records its resolved ID for reproducibility.
+- The Linux AppImage includes the direct API key settings introduced in 0.10.2. [Linux release](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.11.0)
+
+## 0.10.2 · Desktop API keys (local build)
+
+- Paste a provider API key directly into the planner or image critic settings. Each role can save, replace or remove its own key.
+- Studio stores saved keys in the owner's private preferences and passes them to the agent on stdin. Workspace snapshots remain portable, and existing environment-based configurations continue to work.
+
 ## 0.10.1 · Model service pickers
 
 - Choose a model ID or API base URL from a dropdown in **Brief planner → Model services**, or enter a custom value. The planner and image critic keep their own settings.
@@ -19,7 +30,7 @@
 
 ### Changes from the development builds
 
-The Linux Tauri interface replaced the earlier Qt desktop. Native Windows desktop packaging was retired. Host regression tests are grouped in `tests/`, and the Linux dependency locks are in `packaging/locks/`. Developers can build both the application wheel and AppImage with the project interpreter. [Build guide](docs/DESKTOP.md#verify-or-build)
+The Linux Tauri interface replaced the earlier Qt desktop. Host regression tests are grouped in `tests/`, and the Linux dependency locks are in `packaging/locks/`. Developers can build both the application wheel and AppImage with the project interpreter. [Build guide](docs/DESKTOP.md#verify-or-build)
 
 ### Verification
 
