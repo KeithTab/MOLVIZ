@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.1 · Model service pickers
+
+- Choose a model ID or API base URL from a dropdown in **Brief planner → Model services**, or enter a custom value. The planner and image critic keep their own settings.
+- Model suggestions follow the provider, the selected local server and the role's image-input needs. The menus work offline and support keyboard selection.
+- Imported roles that omit a provider now display their OpenAI-compatible configuration correctly.
+
 ## 0.10.0 · Standalone Linux desktop
 
 **MOLVIZ Studio ships as a single Linux x86_64 AppImage.** It includes CPython 3.12, the Tauri and WebKitGTK runtime, Blender 5.3.0, the MRC reader, and the bundled structures and presets. The desktop and embedded CLI run offline on bundled inputs. Systems without FUSE can extract and reuse the runtime automatically. [GitHub release](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.10.0)

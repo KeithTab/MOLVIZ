@@ -18,6 +18,7 @@ import {
   AlignVerticalSpaceAround,
 } from "lucide-react";
 import { call, choose, saveJson, structureFiles } from "./api";
+import { ModelServiceFields, providerLabels } from "./ModelServiceFields";
 export function Modal({ title, open, onClose, children, wide = false }) {
   return (
     <Dialog.Root open={open} onOpenChange={(v) => !v && onClose()}>
@@ -141,7 +142,14 @@ export function Editor({ recipe, onApply, onClose, fail }) {
     </Modal>
   );
 }
-export function Settings({ settings, blender, onSave, onClose, fail }) {
+export function Settings({
+  settings,
+  blender,
+  endpoints,
+  onSave,
+  onClose,
+  fail,
+}) {
   const [draft, set] = useState(structuredClone(settings));
   const change = (k, v) => set({ ...draft, [k]: v });
   const model = (role, values) =>
@@ -179,13 +187,14 @@ export function Settings({ settings, blender, onSave, onClose, fail }) {
       </div>
       {["planner", "critic"].map((role) => {
         const s = draft.models[role],
+          provider = s ? (s.provider ?? "compatible") : "local",
           name = role === "planner" ? "Planner" : "Image critic";
         return (
           <div className="model-setting" key={role}>
             <Field label={name}>
               <SelectField
                 label={name}
-                value={s?.provider || "local"}
+                value={provider}
                 onChange={(v) =>
                   model(role, v === "local" ? null : { provider: v, model: "" })
                 }
@@ -194,33 +203,19 @@ export function Settings({ settings, blender, onSave, onClose, fail }) {
                     "local",
                     role === "planner" ? "Local rules" : "Manual review",
                   ],
-                  ["compatible", "OpenAI-compatible"],
-                  ["openai", "OpenAI"],
-                  ["anthropic", "Anthropic"],
-                  ["deepseek", "DeepSeek"],
-                  ["gemini", "Gemini"],
+                  ...Object.entries(providerLabels),
                 ]}
               />
             </Field>
             {s && (
-              <div className="two-fields">
-                {[
-                  ["model", "Model ID"],
-                  ["endpoint", "Endpoint"],
-                  ["api_key_env", "API key environment variable"],
-                ].map(([k, label]) => (
-                  <Field key={k} label={label}>
-                    <input
-                      value={s[k] || ""}
-                      onChange={(e) => {
-                        const updated = { ...s, [k]: e.target.value };
-                        if (!updated[k] && k !== "model") delete updated[k];
-                        model(role, updated);
-                      }}
-                    />
-                  </Field>
-                ))}
-              </div>
+              <ModelServiceFields
+                role={role}
+                name={name}
+                spec={s}
+                provider={provider}
+                endpoints={endpoints}
+                onChange={(values) => model(role, values)}
+              />
             )}
           </div>
         );

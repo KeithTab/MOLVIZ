@@ -1,6 +1,6 @@
 # Command-line guide
 
-Examples below use `molviz` from the active project environment. With the standalone desktop release, replace `molviz` with `./MOLVIZ-Studio-0.10.0-linux-x86_64.AppImage --cli`. Run the source verification scripts from the project root.
+Examples below use `molviz` from the active project environment. With the standalone desktop release, replace `molviz` with `./MOLVIZ-Studio-0.10.1-linux-x86_64.AppImage --cli`. Run the source verification scripts from the project root.
 
 ## Render a structure
 

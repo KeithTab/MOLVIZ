@@ -666,6 +666,7 @@ function App() {
         <Settings
           settings={settings}
           blender={boot.blender}
+          endpoints={boot.model_endpoints}
           onClose={() => setModal("")}
           onSave={(s) => {
             setSettings(s);

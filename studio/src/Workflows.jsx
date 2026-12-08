@@ -74,7 +74,11 @@ export function Workflow({
               />
             </Field>
           </div>
-          <button className="setting-link" onClick={openSettings}>
+          <button
+            className="setting-link"
+            aria-label="Model services"
+            onClick={openSettings}
+          >
             <SlidersHorizontal size={16} /> Model services{" "}
             <span>{settings.models.planner?.model || "Local rules"}</span>
           </button>

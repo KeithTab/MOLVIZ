@@ -16,7 +16,7 @@ MOLVIZ Studio turns PDB and mmCIF coordinates or an MRC density map into an edit
 
 ## Make your first figure
 
-1. **Open Studio.** Download the 615 MiB AppImage and double-click it in a graphical Linux session or WSLg. If a transfer clears the executable bit, enable **Allow executing file as program** in the file properties. [Download v0.10.0][appimage]
+1. **Open Studio.** Download the 615 MiB AppImage and double-click it in a graphical Linux session or WSLg. If a transfer clears the executable bit, enable **Allow executing file as program** in the file properties. [Download v0.10.1][appimage]
 2. **Compose the view.** Studio opens with the bundled myoglobin structure, **1MBO**. Drag to orbit, right-drag to pan, scroll to zoom, and double-click an atom to center it. To use your own coordinates, choose **Import structure**.
 3. **Render.** Choose a preset, keep **Composition → Interactive 3D view** selected, then click **Render preview** or **Render figure**. Run history gives you the PNG, editable `.blend` scene, effective recipe and input hash.
 
@@ -43,7 +43,7 @@ The tutorial studies document which techniques were reproduced and how their con
 Run this from the directory containing the downloaded AppImage. It renders the bundled 1MBO structure with the ligand-pocket preset into a new output directory.
 
 ```bash
-./MOLVIZ-Studio-0.10.0-linux-x86_64.AppImage --cli render \
+./MOLVIZ-Studio-0.10.1-linux-x86_64.AppImage --cli render \
   --recipe pocket_cpk_v1 --pdb 1MBO --out figures/myoglobin
 ```
 
@@ -51,7 +51,7 @@ Open `scene.blend` to edit the geometry, lighting and camera. Use `scene.json` t
 
 ## Planning, review and evaluation
 
-- **Brief planner.** Describe a figure in English or Chinese. The default planner selects a recipe locally. A configured planner or vision critic can use its own provider, endpoint and model. [Model configuration](agent/models.example.json)
+- **Brief planner.** Describe a figure in English or Chinese. The default planner selects a recipe locally. In **Model services**, choose a model and endpoint for each role from the dropdowns, or enter your own. [Desktop model settings](docs/DESKTOP.md#files-and-model-settings)
 - **Method mining.** Turn a tutorial method note into a candidate recipe, render it, and trace its parameters back to the source text. [Example method note](docs/tutorials/IMPORT_METHOD.md)
 - **Evaluation.** Reopen rendered scenes, check the molecular geometry and camera, compare reference images, and record visual assessments. [Evaluation rubric](eval/RUBRIC.md)
 
@@ -66,5 +66,5 @@ bash setup.sh
 
 The root Python modules implement the scene compiler. `desktop/` hosts Tauri and the bundled frontend, `studio/src/` contains the React interface, and `packaging/` builds the Linux release. [Architecture](docs/DESIGN.md) · [Build the AppImage](docs/DESKTOP.md#verify-or-build) · [Changelog](CHANGELOG.md)
 
-[appimage]: https://github.com/KeithTab/MOLVIZ/releases/download/v0.10.0/MOLVIZ-Studio-0.10.0-linux-x86_64.AppImage
-[release]: https://github.com/KeithTab/MOLVIZ/releases/tag/v0.10.0
+[appimage]: https://github.com/KeithTab/MOLVIZ/releases/download/v0.10.1/MOLVIZ-Studio-0.10.1-linux-x86_64.AppImage
+[release]: https://github.com/KeithTab/MOLVIZ/releases/tag/v0.10.1

@@ -13,7 +13,7 @@ from tempfile import NamedTemporaryFile
 
 import numpy as np
 
-from molviz.agent.provider import load_models
+from molviz.agent.provider import PROVIDERS, load_models
 from molviz.cli import ROOT, blender_bin, source, source_kind
 from molviz.config import (
     PROJECT_LIBRARIES,
@@ -149,6 +149,7 @@ class Workbench:
             recipes=recipes,
             thumbnails=thumbs,
             settings=self.settings,
+            model_endpoints={name: base for name, (_, base, _) in PROVIDERS.items()},
             blender=blender_bin(),
             note=str(ROOT / "docs/tutorials/IMPORT_METHOD.md"),
         )

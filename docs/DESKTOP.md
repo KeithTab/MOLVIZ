@@ -6,10 +6,10 @@ MOLVIZ Studio on Linux uses Tauri 2 through PyTauri, React, Radix Themes and Thr
 
 ## Standalone Linux executable
 
-Download the AppImage from the GitHub release and open it from a Linux file manager or a WSLg graphical session. [Linux release](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.10.0) The single executable contains CPython 3.12, NumPy, Tauri, GTK 3, WebKitGTK 4.1, Blender 5.3.0 with its density reader, the complete preset library and the offline structures. After copying the file, its properties must allow execution. You can also launch it directly in a terminal.
+Download the AppImage from the GitHub release and open it from a Linux file manager or a WSLg graphical session. [Linux release](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.10.1) The single executable contains CPython 3.12, NumPy, Tauri, GTK 3, WebKitGTK 4.1, Blender 5.3.0 with its density reader, the complete preset library and the offline structures. After copying the file, its properties must allow execution. You can also launch it directly in a terminal.
 
 ```bash
-./MOLVIZ-Studio-0.10.0-linux-x86_64.AppImage
+./MOLVIZ-Studio-0.10.1-linux-x86_64.AppImage
 ```
 
 The release targets x86_64 graphical Linux with glibc 2.35 or later. The host supplies a display, fonts and graphics drivers. WSL2 uses WSLg for the window. Bundled inputs support offline rendering. Fetching a new accession and using a remote model still require their respective services.
@@ -19,7 +19,7 @@ With FUSE available, the AppImage runtime mounts the bundled files. On a system 
 Pass `--version` to check the release or `--cli` to use the embedded command-line tools. For example, this preview uses the included coordinates and Blender.
 
 ```bash
-./MOLVIZ-Studio-0.10.0-linux-x86_64.AppImage --cli render --recipe hero_v1 --pdb 1ORC --preview --out ./portrait
+./MOLVIZ-Studio-0.10.1-linux-x86_64.AppImage --cli render --recipe hero_v1 --pdb 1ORC --preview --out ./portrait
 ```
 
 ## Run from a Linux development checkout
@@ -108,6 +108,10 @@ Click the rendered image to open its viewer. Choose **1:1**, **Fit**, **Zoom in*
 
 ## Files and model settings
 
+Open **Brief planner → Model services** and choose a provider for **Planner** or **Image critic**. In either role, click the arrow beside **Model ID** or **Endpoint** to pick a suggestion, or type directly into the field. With the cursor in a field, press **↓** to open its menu, **Enter** to select or **Esc** to dismiss it. Select **Save settings** to use the choices in future runs.
+
+For an **OpenAI-compatible** service, choose the endpoint first. The Ollama, LM Studio and vLLM addresses each show model IDs in the format that server typically uses. For a custom address, use the ID exposed by your server. Model suggestions are bundled examples available offline. The image critic menu lists models with image input. Clearing the endpoint restores the provider's default address, shown in the field.
+
 Preferences sets the output workspace, initially Documents/MOLVIZ. Each job gets a unique directory containing job.json, console.log and output/. Render and mining jobs also snapshot the submitted recipe. Planning jobs snapshot the role configuration. **Cancel job** cancels the worker and its child processes. The job status and existing evidence stay available in Run history.
 
 The default planner uses local rules and leaves the visual review pending. External model services receive data only when selected. Enter the name of an environment variable for a credential. Start the application from an environment that contains the variable. Linux persists preferences in `$XDG_CONFIG_HOME/MOLVIZ/workbench.json` (normally ~/.config/MOLVIZ/workbench.json). On first launch it reads the workspace, Blender path and model roles from an existing Studio.conf. The desktop launcher caches newly downloaded structure files in the platform's user cache.
@@ -131,7 +135,7 @@ The native test imports a coordinate file in the real webview, adjusts its camer
 
 ```bash
 .conda/molviz/bin/python -m pytest -q
-./dist/MOLVIZ-Studio-0.10.0-linux-x86_64.AppImage --verify-desktop out/tauri
+./dist/MOLVIZ-Studio-0.10.1-linux-x86_64.AppImage --verify-desktop out/tauri
 ```
 
 The local webview uses the precompiled PyTauri binding. The Node build bundles the selected Radix components and fonts into the release. The Python renderer receives camera and recipe data over Tauri IPC. [PyTauri wheel](https://pytauri.github.io/pytauri/latest/usage/pytauri-wheel/) · [Radix Themes](https://www.radix-ui.com/themes/docs/overview/getting-started)

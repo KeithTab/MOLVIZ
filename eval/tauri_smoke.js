@@ -46,6 +46,96 @@ async function exercise({ structure, assignments }) {
         el?.innerText.includes(title) && el.innerText.includes("Completed")
       );
     });
+  async function checkModelServices() {
+    const field = (name) =>
+      document.querySelector(`input[aria-label="${name}"]`);
+    const item = (role, value) =>
+      [...document.querySelectorAll(`[role="${role}"]`)].find(
+        (el) =>
+          el.innerText.trim() === value ||
+          el.firstElementChild?.textContent === value,
+      );
+    const provider = async (name, value) => {
+      await click(name);
+      (await wait(() => item("option", value))).click();
+      await wait(() => find(name)?.textContent.trim() === value);
+    };
+    const key = (el, value) =>
+      el.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: value,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    const openMenu = async (name) => {
+      const trigger = await wait(() => find(name + " suggestions"));
+      trigger.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          bubbles: true,
+          button: 0,
+          pointerType: "mouse",
+        }),
+      );
+      return wait(() => document.querySelector('[role="menu"]'));
+    };
+    const pick = async (name, value) => {
+      await openMenu(name);
+      (await wait(() => item("menuitem", value))).click();
+      await wait(
+        () =>
+          field(name)?.value === value &&
+          !document.querySelector('[role="menu"]'),
+      );
+    };
+
+    await click("Model services");
+    await provider("Planner", "OpenAI-compatible");
+    const model = "Planner Model ID",
+      endpoint = "Planner Endpoint";
+    await pick(endpoint, "http://127.0.0.1:1234/v1");
+    await pick(model, "google/gemma-3-4b");
+    await provider("Image critic", "DeepSeek");
+    const critic = field("Image critic Model ID");
+    critic.focus();
+    key(critic, "ArrowDown");
+    const flash = await wait(() => item("menuitem", "deepseek-flash"));
+    if (item("menuitem", "deepseek-v4-pro"))
+      throw Error("Text-only model offered to the image critic");
+    await wait(() => document.activeElement === flash);
+    key(flash, "Enter");
+    await wait(
+      () =>
+        critic.value === "deepseek-flash" && document.activeElement === critic,
+    );
+    await openMenu("Image critic Endpoint");
+    key(
+      await wait(() => item("menuitem", "https://api.deepseek.com")),
+      "Escape",
+    );
+    await wait(() => !document.querySelector('[role="menu"]'));
+    if (!find("Save settings") || field("Image critic Endpoint").value !== "")
+      throw Error(
+        "Escape should keep the dialog open and the endpoint implicit",
+      );
+    input(field(model), "my-lab-model");
+    input(field(endpoint), "http://localhost:4321/v1");
+    await click("Save settings");
+    await wait(() => !document.querySelector('[role="dialog"]'));
+    await click("Model services");
+    await wait(() => field(model)?.value === "my-lab-model");
+    if (
+      field(endpoint).value !== "http://localhost:4321/v1" ||
+      field("Image critic Model ID").value !== "deepseek-flash" ||
+      field("Image critic Endpoint").value !== ""
+    )
+      throw Error("Saved model roles changed on reopening settings");
+    await provider("Planner", "Local rules");
+    await provider("Image critic", "Manual review");
+    await click("Save settings");
+    await wait(() => !document.querySelector('[role="dialog"]'));
+    await report({ modelServices: true });
+  }
   try {
     await wait(
       () =>
@@ -54,6 +144,9 @@ async function exercise({ structure, assignments }) {
     );
     await sleep(900);
     await report({ initial: true });
+    await click("Brief planner");
+    await checkModelServices();
+    await click("Render studio");
     await click("Import structure");
     input(
       await wait(() =>
