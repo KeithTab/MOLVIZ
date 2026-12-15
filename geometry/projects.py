@@ -6,10 +6,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from itertools import product
 
-if __package__:
-    from .data import add, catmull_rom, cross, dot, scale, sub, sweep, unit
-else:
-    from data import add, catmull_rom, cross, dot, scale, sub, sweep, unit
+from . import add, catmull_rom, cross, dot, scale, sub, sweep, unit
 
 BASES = {"DA": "#D09146", "DC": "#387B9B", "DG": "#448E80", "DT": "#AC6684"}
 RING = ("N1", "C2", "N3", "C4", "C5", "C6")

@@ -1,36 +1,24 @@
-import Sidebar, { navigation } from "./Navigation";
+import Navigation, { navigation } from "./Navigation";
 import Gallery from "./PresetLibrary";
-import Inspector from "./Inspector";
+import RenderStudio from "./RenderStudio";
+import StyleLab, { CompareStyle } from "./StyleLab";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createRoot } from "react-dom/client";
-import { Theme, Button, SegmentedControl } from "@radix-ui/themes";
-import {
-  Box,
-  Layers3,
-  Settings2,
-  Upload,
-  ChevronRight,
-  Aperture,
-  Image as ImageIcon,
-  Square,
-  Loader2,
-  X,
-  Maximize2,
-  Grid2X2,
-  FileBox,
-} from "lucide-react";
+import { Theme, Button } from "@radix-ui/themes";
+import { Loader2, FolderOpen, X, CircleCheck, CircleAlert } from "lucide-react";
 import "@radix-ui/themes/styles.css";
 import "@fontsource/dm-sans/latin-400.css";
 import "@fontsource/dm-sans/latin-500.css";
 import "@fontsource/dm-sans/latin-600.css";
 import "@fontsource/dm-sans/latin-700.css";
-import "@fontsource/barlow-condensed/latin-600.css";
 import "./studio.css";
+import "./workspace.css";
+import "./lab.css";
 import { call, resolved } from "./api";
 import { Editor, ImageViewer, ImportDialog, Modal, Settings } from "./controls";
 import { History, RunPanel, Workflow } from "./Workflows";
-import Viewport from "./Viewport";
+
 function App() {
   const [boot, setBootstrap] = useState(null),
     [settings, setSettings] = useState(null),
@@ -58,6 +46,8 @@ function App() {
     [detail, setDetail] = useState(null),
     [artifact, setArtifact] = useState(null),
     [figure, setFigure] = useState(null),
+    [comparison, setComparison] = useState(null),
+    [lastReference, setLastReference] = useState(null),
     [large, setExpandedImage] = useState(null),
     [starting, setStarting] = useState(false);
   const [drafts, setDrafts] = useState({
@@ -77,6 +67,8 @@ function App() {
       if (runningRef.current) {
         event.preventDefault();
         setModal("closejob");
+      } else {
+        root.unmount();
       }
     });
     return () => {
@@ -166,7 +158,8 @@ function App() {
           if (path) {
             const r = await call("inspect", { job, artifact: path });
             if (alive) {
-              setFigure(r.image);
+              setFigure({ src: r.image, path });
+              setComparison(r.comparison || null);
               if (data.record.workflow === "render") setTab("figure");
             }
           }
@@ -187,6 +180,8 @@ function App() {
         recipe.data,
         recipe.camera,
         recipe.represent,
+        recipe.design,
+        recipe.design && recipe.stage,
         recipe.render.resolution,
       ])
     : "";
@@ -271,7 +266,11 @@ function App() {
       );
     setRecipe(next);
     setTab("structure");
-    if (modal === "library") setModal("");
+    if (modal === "library") {
+      setLibrary(item.library);
+      setGroup("all");
+      setModal("");
+    }
   };
   function importStructure(value, kind) {
     const isMap =
@@ -290,6 +289,7 @@ function App() {
       kind: isMap ? "map" : kind,
       revision: source.revision + 1,
     });
+    setPage("render");
     setTab("structure");
   }
   function changeRender(field, value) {
@@ -298,6 +298,7 @@ function App() {
       next.render[field].value = value;
     else next.render[field] = value;
     if (field === "engine" && value !== "cycles") next.render.device = "auto";
+    if (field === "resolution") setTab("structure");
     setRecipe(next);
   }
   async function start(workflow, fields, version) {
@@ -305,9 +306,11 @@ function App() {
     setStarting(true);
     try {
       const j = await call("start", { workflow, fields, version });
+      setDetail(null);
       setJob(j);
       setArtifact(null);
       setFigure(null);
+      setComparison(null);
       setActive(j);
       setNotice("Job started");
       const s = await call("status");
@@ -344,6 +347,29 @@ function App() {
     call("inspect", { job, artifact: f })
       .then((result) => setArtifact({ ...result, path: f }))
       .catch(fail);
+  async function applyArtifact({ text, source: recorded }, current = false) {
+    try {
+      const next = await call("recipe", { recipe: JSON.parse(text) });
+      if (current) {
+        if (!model || !!model.map !== (next.data.source === "map"))
+          throw Error("Load a compatible input before applying this style.");
+        next.data = structuredClone(recipe.data);
+        if (!model.map && pose.current) dirty.current = true;
+        setSource({ value: model.path, kind: model.kind, revision: source.revision + 1 });
+      } else {
+        if (!recorded) throw Error("Original input missing or changed. Import it and apply the style to the current input.");
+        previous.current = null;
+        dirty.current = false;
+        setSource({ value: recorded, kind: next.data.source, revision: source.revision + 1 });
+      }
+      setCameraMode("view");
+      setRecipe(next);
+      setPage("render");
+      setTab("structure");
+      setModal("");
+      setNotice("Recipe loaded into Render studio");
+    } catch (e) { fail(e); }
+  }
   const changePage = (p) => {
     setPage(p);
     if (p === "history" && !job && jobs.length) setJob(jobs[0].id);
@@ -360,275 +386,109 @@ function App() {
     thumbs: boot?.thumbnails || {},
     onBrowse: () => setModal("library"),
   };
-  const res = recipe?.render.resolution || [1920, 1080],
-    label = navigation.find((v) => v[0] === page)[1];
+  const [, label, PageIcon] = navigation.find(([id]) => id === page);
+  const output = job && (
+    <RunPanel
+      detail={detail}
+      job={job}
+      inspect={inspect}
+      applyRecipe={applyArtifact}
+      artifact={artifact}
+      showArtifact={setExpandedImage}
+      fail={fail}
+      inDialog={page === "render"}
+    />
+  );
   return (
-    <Theme accentColor="teal" grayColor="slate" radius="medium" scaling="100%">
+    <Theme accentColor="iris" grayColor="slate" radius="medium" scaling="100%">
       <div className="app-layout">
-        <Sidebar
+        <Navigation
           page={page}
           setPage={changePage}
-          settings={settings}
-          open={() => setModal("settings")}
+          active={active}
+          open={setModal}
+          ready={!!boot && !!recipe}
+          cancel={() => call("cancel").catch(fail)}
         />
-        <main className="main">
-          <header className="topbar">
-            <div className="breadcrumb">
-              <Grid2X2 size={15} />
-              <span>Workspace</span>
-              <ChevronRight size={13} />
-              <b>{label}</b>
-            </div>
-            <div className="topright">
-              {active ? (
-                <button
-                  className="text-button"
-                  onClick={() => call("cancel").catch(fail)}
-                >
-                  <Square size={13} />
-                  Cancel job
-                </button>
-              ) : (
-                <span className="runtime">
-                  <i />
-                  Local engine
-                </span>
-              )}
-              <button
-                className="toolbar-settings"
-                aria-label="Workspace settings"
-                onClick={() => setModal("settings")}
-              >
-                <Settings2 size={17} />
-              </button>
-            </div>
-          </header>
-          <div className="main-scroll">
-            {!boot || !recipe ? (
-              <div className="blank">
-                <Loader2 className="spin" />
-                Opening workspace…
+        <main aria-label={label}>
+          {!boot || !recipe ? (
+            <div className="blank"><Loader2 className="spin" />Opening workspace…</div>
+          ) : page === "render" ? (
+            <RenderStudio
+              model={model}
+              loading={loading}
+              modelError={modelError}
+              recipe={recipe}
+              presetName={current?.name || (recipe.design ? "Custom composition" : recipe.id)}
+              gallery={gallery}
+              camera={{ initialCam, cameraMode, setCameraMode, pose, dirty, mode, setMode }}
+              tab={tab}
+              setTab={setTab}
+              open={setModal}
+              notify={setNotice}
+              busy={busy}
+              render={render}
+              changeRender={changeRender}
+              record={job && detail?.record}
+              figure={figure}
+              comparison={comparison}
+              expand={setExpandedImage}
+            />
+          ) : (
+            <div className="workflow-page">
+              <div className="page-heading">
+                <PageIcon size={25} /><h1>{label}</h1>
               </div>
-            ) : (
-              <>
-                <div className="page-heading">
-                  <div>
-                    <h1>{label}</h1>
-                  </div>
-                  {page === "render" && (
-                    <div className="head-actions">
-                      <Button
-                        variant="outline"
-                        onClick={() => setModal("import")}
-                      >
-                        <Upload size={15} />
-                        Import structure
-                      </Button>
-                      <Button
-                        disabled={busy || loading || !model}
-                        onClick={() => render(false)}
-                      >
-                        <Aperture size={17} />
-                        Render figure
-                      </Button>
-                    </div>
-                  )}
-                </div>
-                {page === "render" ? (
-                  <div className="studio-grid">
-                    <div className="center-column">
-                      <section className="view-card">
-                        <div className="view-label">
-                          <div className="section-title">
-                            <Box size={17} />
-                            <b>Viewport</b>
-                          </div>
-                          <SegmentedControl.Root
-                            size="1"
-                            value={tab}
-                            onValueChange={setTab}
-                          >
-                            <SegmentedControl.Item value="structure">
-                              <Box size={13} />
-                              3D view
-                            </SegmentedControl.Item>
-                            <SegmentedControl.Item value="figure">
-                              <ImageIcon size={13} />
-                              Figure
-                            </SegmentedControl.Item>
-                          </SegmentedControl.Root>
-                        </div>
-                        {tab === "structure" ? (
-                          <>
-                            <div
-                              className="stage-wrap"
-                              style={{ "--aspect": res[0] / res[1] }}
-                            >
-                              <div className="specimen">
-                                <span className="pdb-label">
-                                  {model?.kind === "mmcif"
-                                    ? "mmCIF"
-                                    : model?.map
-                                      ? "MRC"
-                                      : "PDB"}{" "}
-                                  <b>
-                                    {model?.name?.replace(/\.[^.]+$/, "") ||
-                                      "—"}
-                                  </b>
-                                </span>
-                                <h2>
-                                  {loading
-                                    ? "Loading structure"
-                                    : model?.title || "Structure"}
-                                </h2>
-                              </div>
-                              {!loading && model?.mesh && initialCam ? (
-                                <Viewport
-                                  model={model}
-                                  cameraSpec={initialCam}
-                                  aspect={res[0] / res[1]}
-                                  poseRef={pose}
-                                  dirtyRef={dirty}
-                                  onEdit={() => {
-                                    dirty.current = true;
-                                    setCameraMode("view");
-                                  }}
-                                  onFocus={(name) =>
-                                    setNotice("Centered on " + name)
-                                  }
-                                  mode={mode}
-                                  setMode={setMode}
-                                />
-                              ) : (
-                                <div className="stage-empty">
-                                  {loading ? (
-                                    <Loader2 className="spin" />
-                                  ) : model?.map ? (
-                                    <Layers3 />
-                                  ) : (
-                                    <FileBox />
-                                  )}
-                                  <p>
-                                    {loading
-                                      ? "Reading coordinates…"
-                                      : model?.map
-                                        ? "Density map · use the preset camera to render."
-                                        : modelError ||
-                                          "Import a structure to begin."}
-                                  </p>
-                                </div>
-                              )}
-                            </div>
-                            <div className="view-footer">
-                              <span>
-                                <i />
-                                {model?.map
-                                  ? "Density"
-                                  : model?.sugars && !model.residues
-                                    ? "DNA guide"
-                                    : "Ribbon guide"}
-                              </span>
-                              <span>
-                                {model?.map
-                                  ? "Preset camera"
-                                  : "Drag to orbit · Scroll to zoom"}
-                              </span>
-                            </div>
-                          </>
-                        ) : (
-                          <div className="figure-pane">
-                            {figure ? (
-                              <button
-                                onClick={() => setExpandedImage(figure)}
-                                title="Inspect full image"
-                              >
-                                <img
-                                  src={figure}
-                                  alt="Rendered molecular figure"
-                                />
-                                <Maximize2 size={17} />
-                              </button>
-                            ) : (
-                              <div>
-                                <ImageIcon size={27} />
-                                <p>
-                                  {active
-                                    ? "Rendering your figure…"
-                                    : "Render a preview or figure to see it here."}
-                                </p>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </section>
-                      <Gallery {...gallery} />
-                      {job && (
-                        <RunPanel
-                          detail={detail}
-                          job={job}
-                          inspect={inspect}
-                          artifact={artifact}
-                          showArtifact={setExpandedImage}
-                          fail={fail}
-                        />
-                      )}
-                    </div>
-                    <Inspector
-                      model={model}
-                      recipe={recipe}
-                      cameraMode={cameraMode}
-                      setCameraMode={setCameraMode}
-                      focalLength={
-                        (cameraMode === "view" && initialCam?.lens) ||
-                        resolved(recipe.camera.lens)
-                      }
-                      presetName={current?.name || recipe.id}
-                      changeRender={changeRender}
-                      open={setModal}
-                      preview={() => render(true)}
-                      disabled={busy || loading || !model}
-                    />
-                  </div>
+              <div className="other-grid">
+                {page === "history" ? (
+                  <History
+                    jobs={jobs}
+                    selected={job}
+                    onSelect={(j) => {
+                      if (job === j) return;
+                      setDetail(null);
+                      setJob(j);
+                      setArtifact(null);
+                      setFigure(null);
+                      setComparison(null);
+                    }}
+                  />
                 ) : (
-                  <div className="other-grid">
-                    {page === "history" ? (
-                      <History
-                        jobs={jobs}
-                        selected={job}
-                        onSelect={(j) => {
-                          setJob(j);
-                          setArtifact(null);
-                        }}
-                      />
-                    ) : (
-                      <Workflow
-                        page={page}
-                        boot={boot}
-                        settings={settings}
-                        drafts={drafts}
-                        setDrafts={setDrafts}
-                        openSettings={() => setModal("settings")}
-                        start={start}
-                        busy={busy}
-                      />
-                    )}
-                    {job && (
-                      <RunPanel
-                        detail={detail}
-                        job={job}
-                        inspect={inspect}
-                        artifact={artifact}
-                        showArtifact={setExpandedImage}
-                        fail={fail}
-                      />
+                  <Workflow
+                    page={page}
+                    model={model}
+                    settings={settings}
+                    drafts={drafts}
+                    setDrafts={setDrafts}
+                    openSettings={() => setModal("settings")}
+                    start={start}
+                    busy={busy}
+                  />
+                )}
+                {output || (
+                  <div className="work-placeholder">
+                    <FolderOpen size={28} />
+                    <h3>Run output</h3>
+                    <p>{page === "history"
+                      ? "Select a job to inspect its files and log."
+                      : "Your files and log will appear here when you start a run."}</p>
+                    {jobs.length > 0 && page !== "history" && (
+                      <Button variant="soft" onClick={() => changePage("history")}>
+                        View run history
+                      </Button>
                     )}
                   </div>
                 )}
-              </>
-            )}
-          </div>
+              </div>
+            </div>
+          )}
         </main>
       </div>
+      {modal === "output" && (
+        <Modal title="Run output" wide open onClose={() => setModal("")}>
+          {output}
+        </Modal>
+      )}
       {modal === "closejob" && (
         <Modal
           title="Close Studio during a job?"
@@ -644,6 +504,7 @@ function App() {
               onClick={async () => {
                 try {
                   await call("cancel");
+                  root.unmount();
                   await getCurrentWindow().destroy();
                 } catch (e) {
                   fail(e);
@@ -680,6 +541,30 @@ function App() {
           fail={fail}
         />
       )}
+      {modal === "compare" && figure && comparison && (
+        <CompareStyle comparison={comparison} figure={figure.src}
+          reference={[lastReference, drafts.agent.selected].find(
+            (ref) => ref?.profile.sha256 === comparison.reference.sha256)}
+          onClose={() => setModal("")} />
+      )}
+      {modal === "style" && model && (
+        <StyleLab recipe={recipe} model={model} spec={boot.composition} settings={settings}
+          camera={cameraMode === "view" && dirty.current ? pose.current : null}
+          onClose={() => setModal("")}
+          onApply={(next, newPose, ref) => {
+            if (ref) setLastReference(ref);
+            if (newPose) {
+              pose.current = newPose;
+              dirty.current = true;
+              setCameraMode("view");
+            }
+            setSource({ value: model.path, kind: model.kind, revision: source.revision + 1 });
+            setRecipe(next);
+            setTab("structure");
+            setModal("");
+            setNotice("Design applied");
+          }} />
+      )}
       {modal === "editor" && (
         <Editor
           recipe={recipe}
@@ -692,7 +577,7 @@ function App() {
         />
       )}
       {modal === "library" && (
-        <Modal title="Browse presets" open onClose={() => setModal("")} wide>
+        <Modal title="Browse presets" open onClose={() => setModal("")} wide className="preset-dialog">
           <Gallery {...gallery} full />
         </Modal>
       )}
@@ -704,7 +589,8 @@ function App() {
           className={"toast " + (problem ? "error" : "")}
           role={problem ? "alert" : "status"}
         >
-          {problem || notice}
+          {problem ? <CircleAlert size={16} /> : <CircleCheck size={16} />}
+          <span>{problem || notice}</span>
           <button
             aria-label="Dismiss"
             onClick={() => {
@@ -719,4 +605,5 @@ function App() {
     </Theme>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+const root = createRoot(document.getElementById("root"));
+root.render(<App />);

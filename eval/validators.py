@@ -243,7 +243,7 @@ def validate_scene(structure, recipe):
         raise ValueError("Ligand connectivity differs from PDB CONECT records")
     project_checks = {}
     if "project" in rep:
-        from project_geometry import project_parts
+        from geometry.projects import project_parts
         expected, metrics = project_parts(structure, recipe)
         parts = [o for o in objects if o.get("role") in ("selection_detail", "model_trace", "schematic_lipid", "dna_detail")]
         if Counter(o.get("project_part") for o in parts) != Counter(expected.keys()):
@@ -256,6 +256,11 @@ def validate_scene(structure, recipe):
                            for v,p in zip(obj.data.vertices,batch.verts))):
                 raise ValueError(f"{obj.name}: project geometry differs from its reference coordinates.")
         project_checks["project"] = metrics
+    if "design" in recipe:
+        from composition.build import materials, validate_layers
+
+        project_checks["layers"] = validate_layers(objects, structure, recipe)
+        project_checks["materials"] = materials(objects, recipe["design"], verify=True)
     return dict(
         **project_checks,
         residues=len(anchors),

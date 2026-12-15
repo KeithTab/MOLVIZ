@@ -4,7 +4,8 @@ import json
 import math
 import bpy
 from mathutils import Vector
-from data import backbone_mesh, sweep
+from data import VDW
+from geometry import backbone_mesh, sweep
 
 
 def rgb(hex_code):
@@ -134,7 +135,6 @@ CPK = {
     "P": "#E18E38",
     "H": "#EEEEEE",
 }
-VDW = {"C": 1.7, "N": 1.55, "O": 1.52, "S": 1.8, "H": 1.2, "FE": 1.8, "P": 1.8}
 
 
 def build_structure(structure, recipe):
@@ -202,7 +202,7 @@ def build_structure(structure, recipe):
                 obj["bond"] = [a, b]
                 objects.append(obj)
     if "project" in spec:
-        from project_geometry import project_parts
+        from geometry.projects import project_parts
         batches, _ = project_parts(structure, recipe)
         for name, batch in batches.items():
             obj = mesh_object(name, batch.verts, batch.faces, batch.role, [material(name, batch.color)])

@@ -4,8 +4,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from molviz.data import backbone_mesh, load_structure
-from molviz.project_geometry import adjacent, nucleotides
+from molviz.data import load_structure
+from molviz.geometry import backbone_rings
+from molviz.geometry.backend import sweep_arrays
+from molviz.geometry.projects import adjacent, nucleotides
 
 CHAIN_COLORS = [
     (80, 197, 186),
@@ -40,6 +42,18 @@ def triangles(faces):
     ]
 
 
+def guide_backbone(atoms, spec, palette_size, chain_index, sides):
+    """Triangulate the shared ring buffers without a Python object per vertex."""
+    path, profiles, bands = backbone_rings(atoms, spec, palette_size, chain_index, sides)
+    vertices, quads = sweep_arrays(path, profiles)
+    caps = [range(sides - 1, -1, -1), range(len(vertices) - sides, len(vertices))]
+    indices = np.empty((2 * len(quads) + 2 * (sides - 2), 3), dtype=np.uint32)
+    indices[:2 * len(quads):2] = quads[:, :3]
+    indices[1:2 * len(quads):2] = quads[:, (0, 2, 3)]
+    indices[2 * len(quads):] = triangles(caps)
+    return vertices, indices, bands
+
+
 def sphere():
     rings, sides = 6, 10
     theta, phi = np.meshgrid(
@@ -72,17 +86,26 @@ class Molecule:
         if self.version != self.file_version():
             raise ValueError("The structure changed during import. Reload the file.")
         self.segments = list(s.segments(4.6))
+        self.dna_segments = []
         self.dna = [r["C4'"] for r in nucleotides(s.atoms)]
         dna_segment = []
         for atom in self.dna:
             if not dna_segment or not adjacent(dna_segment[-1], atom, 8.5):
                 dna_segment = []
                 self.segments.append(dna_segment)
+                self.dna_segments.append(dna_segment)
             dna_segment.append(atom)
-        chains = list(dict.fromkeys([*s.chains, *(a.chain for a in self.dna)]))
         self.ligands = [
             a for a in s.atoms if a.hetero and a.resname not in ("HOH", "WAT", "DOD")
         ]
+        self.anchors = list(s.residues.values()) + self.dna + self.ligands
+        self.points = np.array([a.xyz for a in self.anchors])
+
+        self.mesh = self.guide()
+
+    def guide(self, representation=None, palette=None, ligand_tint=None):
+        s = self.structure
+        chains = list(dict.fromkeys([*s.chains, *(a.chain for a in self.dna)]))
         vertices, indices, colors = [], [], []
         size = 0
 
@@ -96,30 +119,51 @@ class Molecule:
         ball, faces = sphere()
         # Low-resolution companion to Blender's swept ribbon. The CA trace,
         # helix heuristic and ring frames are shared with the scene compiler.
+        # Keep large assemblies light, and smooth the close-up guide for small structures.
+        small = len(self.anchors) <= 900
+        sides = 14 if small else 8
         guide = dict(
             cutoff=5.6,
-            subdiv=3,
+            subdiv=6 if small else 3,
             style="cartoon",
             width=2.35,
             thickness=0.42,
             loop_radius=0.42,
             color={"scheme": "uniform"},
         )
-        for segment in self.segments:
+        if representation and representation["style"] in ("cartoon", "ribbon"):
+            guide = dict(representation, subdiv=min(representation["subdiv"], 6 if small else 4))
+        segments = self.segments
+        if representation:
+            segments = list(s.segments(representation["gap"]))
+            if representation.get("project") == "dna_rails" or representation["style"] == "surface":
+                segments.extend(self.dna_segments)
+        for segment in segments:
             tint = CHAIN_COLORS[chains.index(segment[0].chain) % len(CHAIN_COLORS)]
+            if palette:
+                tint = palette[0]
             if len(segment) == 1:
                 add(ball * 0.5 + segment[0].xyz, faces, tint)
             else:
-                verts, polygons, _ = backbone_mesh(
-                    [a.xyz for a in segment], guide if segment[0].name == "CA" else dict(guide, cutoff=0, loop_radius=.5), 1, 0, sides=8
+                style = guide if segment[0].name == "CA" else dict(
+                    guide, style="cartoon", cutoff=0, loop_radius=.5
                 )
-                add(verts, triangles(polygons), tint)
-        positions = {a.serial: np.array(a.xyz) for a in self.ligands}
-        for atom in self.ligands:
+                verts, tris, bands = guide_backbone(
+                    [a.xyz for a in segment], style, len(palette) if palette else 1,
+                    chains.index(segment[0].chain), sides=sides,
+                )
+                if palette:
+                    tint = np.repeat([palette[i] for i in bands], sides, axis=0)
+                add(verts, tris, tint)
+        ligands = self.ligands
+        if representation is not None:
+            ligands = s.ligand_atoms(representation["ligand"], representation.get("ligand_atom"))
+        positions = {a.serial: np.array(a.xyz) for a in ligands}
+        for atom in ligands:
             add(
                 ball * (0.65 if atom.element.upper() == "FE" else 0.50) + atom.xyz,
                 faces,
-                ELEMENT_COLORS.get(atom.element.upper(), (180, 163, 198)),
+                ligand_tint or ELEMENT_COLORS.get(atom.element.upper(), (180, 163, 198)),
             )
         for a, b in s.bonds:
             if a not in positions or b not in positions:
@@ -139,25 +183,27 @@ class Molecule:
             add(
                 np.vstack((start + ring, end + ring)),
                 triangles([(j, (j + 1) % 8, (j + 1) % 8 + 8, j + 8) for j in range(8)]),
-                (186, 161, 127),
+                ligand_tint or (186, 161, 127),
             )
-        verts = np.ascontiguousarray(np.concatenate(vertices), dtype=np.float32)
-        idx = np.ascontiguousarray(np.concatenate(indices), dtype=np.uint32)
-        normals = np.zeros_like(verts)
-        a, b, c = verts[idx].transpose(1, 0, 2)
-        face_normals = np.cross(b - a, c - a)
-        for column in idx.T:
-            np.add.at(normals, column, face_normals)
-        normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-12)
-        self.mesh = Mesh(
-            verts,
-            normals,
-            np.ascontiguousarray(np.concatenate(colors), dtype=np.uint8),
-            idx,
-        )
-        self.anchors = list(s.residues.values()) + self.dna + self.ligands
-        self.points = np.array([a.xyz for a in self.anchors])
+        return mesh_arrays(np.concatenate(vertices), np.concatenate(indices), np.concatenate(colors))
 
     def file_version(self):
         stat = self.path.stat()
         return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
+
+
+def mesh_arrays(vertices, indices, colors):
+    verts = np.ascontiguousarray(vertices, dtype=np.float32)
+    idx = np.ascontiguousarray(indices, dtype=np.uint32)
+    normals = np.zeros_like(verts)
+    a, b, c = verts[idx].transpose(1, 0, 2)
+    face_normals = np.cross(b - a, c - a)
+    for column in idx.T:
+        np.add.at(normals, column, face_normals)
+    normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-12)
+    return Mesh(
+        verts,
+        normals,
+        np.ascontiguousarray(colors, dtype=np.uint8),
+        idx,
+    )

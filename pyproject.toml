@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "molviz"
-version = "0.11.0"
+version = "0.13.0"
 description = "A deterministic biomolecular scene compiler for Blender"
 classifiers = ["Operating System :: POSIX :: Linux"]
 requires-python = ">=3.12"
@@ -12,9 +12,9 @@ dependencies = []
 
 [project.optional-dependencies]
 eval = ["pytest==9.2.0", "numpy==2.4.3"]
-agent = []
+agent = ["pillow==13.0.0"]
 mining = []
-desktop = ["numpy>=1.26", "pytauri-wheel==0.8.0; sys_platform == 'linux'", "anyio>=4,<5; sys_platform == 'linux'"]
+desktop = ["numpy>=1.26", "pillow==13.0.0", "pytauri-wheel==0.8.0; sys_platform == 'linux'", "anyio>=4,<5; sys_platform == 'linux'"]
 
 [project.scripts]
 molviz = "molviz.cli:run"
@@ -23,7 +23,7 @@ molviz = "molviz.cli:run"
 molviz-studio = "molviz.desktop.native:run"
 
 [tool.setuptools]
-packages = ["molviz", "molviz.eval", "molviz.agent", "molviz.mining", "molviz.desktop"]
+packages = ["molviz", "molviz.geometry", "molviz.eval", "molviz.agent", "molviz.composition", "molviz.mining", "molviz.desktop"]
 package-dir = {"molviz" = "."}
 
 [tool.setuptools.package-data]

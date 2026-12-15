@@ -1,16 +1,18 @@
+import { useState } from "react";
 import { Button } from "@radix-ui/themes";
 import {
   Play,
   ChevronRight,
-  Clock3,
   File,
   FolderOpen,
   Box,
   FileImage,
   SlidersHorizontal,
 } from "lucide-react";
-import { Field, PathField, SelectField } from "./controls";
+import { Field, PathField, SelectField, SearchField } from "./controls";
 import { structureFiles, call } from "./api";
+import ReferenceField, { Slider } from "./ReferenceField";
+import { navigation } from "./Navigation";
 
 const descriptions = {
   agent: "Describe the figure you want to render.",
@@ -19,7 +21,7 @@ const descriptions = {
 };
 export function Workflow({
   page,
-  boot,
+  model,
   drafts,
   setDrafts,
   settings,
@@ -28,7 +30,8 @@ export function Workflow({
   busy,
 }) {
   const d = drafts[page],
-    set = (k, v) => setDrafts({ ...drafts, [page]: { ...d, [k]: v } });
+    patch = (fields) => setDrafts((prev) => ({ ...prev, [page]: { ...prev[page], ...fields } })),
+    set = (k, v) => patch({ [k]: v });
   return (
     <section className="work-panel">
       <div className="work-intro">
@@ -36,6 +39,12 @@ export function Workflow({
       </div>
       {page === "agent" && (
         <>
+          <Field label="Planning mode">
+            <SelectField label="Planning mode" value={d.compose ? "compose" : "presets"}
+              items={[["presets", "Search presets"], ["compose", "Free composition · reference image"]]}
+              onChange={(v) => patch({ compose: v === "compose", local: v === "compose",
+                selected: null, send_reference: false, strength: 1 })} />
+          </Field>
           <Field label="Figure brief">
             <textarea
               rows="5"
@@ -48,8 +57,30 @@ export function Workflow({
             label="Structure or accession"
             extensions={structureFiles}
             value={d.input}
-            onChange={(v) => set("input", v)}
+            current={model}
+            onChange={(v) => patch({ input: v, ...(v === model?.path && { source: model.kind }) })}
           />
+          {d.compose && (
+            <div className="planner-reference">
+              <ReferenceField reference={d.selected}
+                onLoading={(v) => set("analyzing", v)}
+                onChange={(selected) => patch({ selected, send_reference: false })} />
+              {d.selected && (
+                <Slider label="Strength" min={1} max={100} step={1} unit="%"
+                  value={d.strength * 100} change={(v) => set("strength", v / 100)} />
+              )}
+              {(settings.models.planner || settings.models.critic) &&
+                <label className="lab-option"><input type="checkbox" checked={!d.local}
+                  onChange={(e) => patch({local: !e.target.checked, send_reference: false})} />
+                  Use configured models for planning or preview review</label>}
+              {settings.models.planner && d.selected && !d.local &&
+                <label className="lab-option"><input type="checkbox" checked={!!d.send_reference}
+                  onChange={(e) => set("send_reference", e.target.checked)} />
+                  Send a reference thumbnail to the planner</label>}
+              <p className="lab-hint">{d.local ? "Local only. Reference matching uses color and lighting measurements." :
+                "The selected services receive the brief and design. A configured critic receives rendered previews."}</p>
+            </div>
+          )}
           <div className="two-fields">
             <Field label="Maximum rounds">
               <input
@@ -108,6 +139,7 @@ export function Workflow({
           <PathField
             label="Structure or accession"
             value={d.input}
+            current={model}
             extensions={structureFiles}
             onChange={(v) => set("input", v)}
           />
@@ -122,6 +154,7 @@ export function Workflow({
               onChange={(v) => set("suite", v)}
               items={[
                 ["briefs_v1", "Recipe regression"],
+                ["composition_v2", "Composition regression"],
                 ["first_pass", "First-pass review"],
                 ["agent_briefs", "Bilingual retrieval"],
               ]}
@@ -144,7 +177,10 @@ export function Workflow({
         </>
       )}
       <div className="modal-actions">
-        <Button disabled={busy} onClick={() => start(page, d)}>
+        <Button disabled={busy || d.analyzing} onClick={() => {
+          const { selected, ...fields } = d;
+          start(page, selected ? { ...fields, reference: selected.path, fingerprint: selected.profile.sha256 } : fields);
+        }}>
           <Play size={15} />
           Run{" "}
           {page === "agent"
@@ -158,27 +194,41 @@ export function Workflow({
   );
 }
 export function History({ jobs, selected, onSelect }) {
+  const [query, setQuery] = useState("");
+  const filtered = jobs.filter((j) =>
+    [j.title, j.status, navigation.find(([id]) => id === j.workflow)?.[1]]
+      .join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <div className="work-panel history">
-      <h3>Workspace jobs</h3>
+      <div className="section-title">
+        <h3>Workspace jobs</h3>
+        <span className="count">{jobs.length}</span>
+      </div>
       {jobs.length === 0 ? (
         <p className="muted">Completed and active jobs will appear here.</p>
       ) : (
-        jobs.map((j) => (
-          <button
-            key={j.id}
-            className={"history-entry " + (selected === j.id ? "current" : "")}
-            onClick={() => onSelect(j.id)}
-          >
-            <Clock3 size={17} />
-            <span>
-              <b>{j.title}</b>
-              <small>{new Date(j.started).toLocaleString()}</small>
-            </span>
-            <em className={"status " + j.status}>{j.status}</em>
-            <ChevronRight size={15} />
-          </button>
-        ))
+        <>
+          <SearchField label="Search jobs" placeholder="Filter by name, workflow or status"
+            value={query} onChange={setQuery} />
+          <div className="job-list">
+            {filtered.map((j) => {
+              const [, label, Icon] = navigation.find(([id]) => id === j.workflow);
+              return (
+                <button key={j.id} title={label + " · " + j.title} aria-current={selected === j.id}
+                  className="history-entry" onClick={() => onSelect(j.id)}>
+                  <Icon size={17} />
+                  <span>
+                    <b>{j.title}</b>
+                    <small>{label} · {new Date(j.started).toLocaleString()}</small>
+                  </span>
+                  <em className={"status " + j.status}>{j.status}</em>
+                  <ChevronRight size={15} />
+                </button>
+              );
+            })}
+            {!filtered.length && <p className="no-results">No matching jobs</p>}
+          </div>
+        </>
       )}
     </div>
   );
@@ -187,15 +237,17 @@ export function RunPanel({
   detail,
   job,
   inspect,
+  applyRecipe,
   artifact,
   showArtifact,
   fail,
+  inDialog,
 }) {
   if (!detail) return null;
   return (
     <section className="run-panel">
       <div className="row-title">
-        <h3>Run output</h3>
+        <h3>{inDialog ? "Job details" : "Run output"}</h3>
         <button
           className="text-button"
           onClick={() => call("inspect", { job, action: "folder" }).catch(fail)}
@@ -215,6 +267,7 @@ export function RunPanel({
           {detail.files.map((f) => (
             <button
               key={f}
+              aria-pressed={artifact?.path === f}
               onClick={() =>
                 f.endsWith(".blend")
                   ? call("inspect", {
@@ -237,7 +290,7 @@ export function RunPanel({
           ))}
         </div>
       )}
-      {artifact?.path && (
+      {artifact?.path && !artifact.path.endsWith(".py") && (
         <button
           className="text-button"
           onClick={() =>
@@ -251,6 +304,12 @@ export function RunPanel({
           <File size={13} />
           Open file
         </button>
+      )}
+      {artifact?.text && artifact.path.split("/").at(-1) === "recipe.json" && (
+        <div className="lab-flex">
+          <Button variant="soft" onClick={() => applyRecipe(artifact)}>Use recipe in studio</Button>
+          <button className="text-button" onClick={() => applyRecipe(artifact, true)}>Apply style to current input</button>
+        </div>
       )}
       {artifact?.text && <pre>{artifact.text}</pre>}
       {artifact?.image && (

@@ -1,6 +1,21 @@
 # Command-line guide
 
-Examples below use `molviz` from the active project environment. With the standalone desktop release, replace `molviz` with `./MOLVIZ-Studio-0.11.0-linux-x86_64.AppImage --cli`. Run the source verification scripts from the project root.
+Examples use `molviz` from the active project environment. For a 0.13.0 AppImage, replace `molviz` with `./MOLVIZ-Studio-0.13.0-linux-x86_64.AppImage --cli` or `./MOLVIZ-Studio-Lite-0.13.0-linux-x86_64.AppImage --cli`. Run source verification scripts from the project root.
+
+## Compose a design
+
+`compose` writes a reusable recipe without starting Blender. The default starts from a new v2 design. Choose an existing recipe with `--base` to preserve a particular representation, annotations and camera. Local reference analysis uses Pillow on the host. [Layers, material nodes and privacy](COMPOSITION.md)
+
+```bash
+molviz compose --pdb 1MBO --brief "Matte teal ribbon and ligand distances" --out figures/draft.json
+molviz compose --pdb 1MBO --base figures/draft.json --reference eval/golden/figure_chains_v1.png \
+    --strength 0.8 --out figures/style.json
+molviz render --recipe figures/style.json --pdb 1MBO --preview --out figures/check
+molviz agent --compose --pdb 1MBO --brief "Triangular sweep residues 6-28" \
+    --reference eval/golden/figure_chains_v1.png --max-rounds 3 --out figures/search
+```
+
+`--strength` is between 0.01 and 1. The agent treats `--reference` as free composition. Without an explicitly chosen service, this mode runs locally, even if `MOLVIZ_MODEL` is set. Use `--model-config` to select services. Enabling a model sends the design context and measurements. `--send-reference` separately authorizes a sanitized thumbnail for the planner. A configured critic receives rendered previews.
 
 ## Render a structure
 
@@ -20,13 +35,28 @@ molviz render --recipe bj_dna_v1 --pdb assets/1LMB.pdb --out out/dna-complex
 
 For another map, set data.isovalue in a copy of density_model_v1.json using the map's actual value range. data.stride controls sampling in voxels. The shipped map is a procedurally calculated Cα density. The map manifest records shape, voxel spacing, axis order, origin and threshold. Nonorthogonal grids are rejected with an actionable error.
 
+### Runtime diagnostics
+
+Both Linux AppImages support `--version` and `--runtime-info`. The latter prints the edition, host geometry implementation and default Blender path. A saved desktop preference can select a different Blender executable for jobs.
+
+```bash
+./MOLVIZ-Studio-Lite-0.13.0-linux-x86_64.AppImage --runtime-info
+MOLVIZ_GEOMETRY=python molviz render --recipe hero_v1 --pdb 1MBO --preview --out out/portable
+```
+
+`MOLVIZ_GEOMETRY` accepts `auto` (default), `native` (require the C++ extension) and `python` (portable geometry). Check `geometry_backend` in `provenance.json` for the Blender process. The independent `--device` setting controls Cycles.
+
 ### Renderer and hardware
 
-In a source checkout the launcher selects `.tools/blender-5.3.0-linux-x64/blender`. Override the path with MOLVIZ_BLENDER. On WSL, Cycles auto mode uses CUDA when available and falls back to CPU. On other systems the order is OptiX, CUDA, then CPU. Select `--device cuda` or `--device optix` to require that backend. The console and scene.json report the selected device. EEVEE uses Blender's graphics backend.
+In a source checkout the launcher uses `.tools/blender-5.3.0-linux-x64/blender`. Set `MOLVIZ_BLENDER` to the full path of an alternate Blender 5.3 executable. [Lite lookup order](DESKTOP.md#studio-lite)
+
+On WSL, Cycles auto mode uses CUDA when available and falls back to CPU. On other systems the order is OptiX, CUDA, then CPU. Select `--device cuda` or `--device optix` to require that backend. The console and `scene.json` report the selected device.
+
+EEVEE uses Blender's graphics backend. On WSLg with a display, Studio tests OpenGL 4.3 before starting EEVEE or the Blender editor. If only Mesa software OpenGL works, the console reports the fallback. Set `LIBGL_ALWAYS_SOFTWARE=0` to keep the default graphics driver or `LIBGL_ALWAYS_SOFTWARE=1` to request software rendering. These graphics settings are independent of Cycles compute device selection.
 
 ```bash
 nvidia-smi
-molviz render --recipe hero_v1 --pdb 1ORC --device optix --preview --out out/gpu-preview
+molviz render --recipe hero_v1 --pdb 1ORC --device cuda --preview --out out/gpu-preview
 .tools/blender-5.3.0-linux-x64/blender -b --factory-startup --python-exit-code 1 \
     --python cli.py -- render --recipe recipes/hero_v1.json --pdb assets/1ORC.pdb --out out/direct
 ```
@@ -40,12 +70,14 @@ molviz render --recipe hero_v1 --pdb 1ORC --device optix --preview --out out/gpu
 | preview.png | Aspect-preserving preview, up to 640 × 360 |
 | scene.json | Effective recipe, geometry checks, bounds in ångströms, centering translation, camera, lights, backend and measured render time |
 | provenance.json | Recipe attribution and license, original input filename and SHA-256, Blender version and build |
+| recipe.json | Full authored settings for a v2 design, including the intended final resolution |
+| design.py | Generated v2 Blender script for the matching scene, embedded with auto-run disabled |
 
 The cartoon uses a Cα-distance heuristic for helix/loop assignment. Ball-and-stick glyphs represent deposited connectivity with a single bond width. The van der Waals representation uses atomic spheres. Use a dedicated output directory per shot. A preview-only render publishes the preview and its scene. Reusing a managed full-render directory for a preview replaces that generation, including its old render.png. Use a different directory to retain both. Recipe names, recipes/schema.json and exported scene.json are inspectable JSON.
 
 ## Local agent and text mining
 
-Without a configured model, the agent retrieves from the local library, checks structure compatibility, renders a preview, runs the hard checks and exports the selected recipe. A run directory holds events.jsonl, round-N previews, run.json and final/. In this mode the visual score is pending.
+In preset mode, the local agent retrieves from the library, checks structure compatibility, renders a preview, runs the hard checks and exports the selected recipe. A run directory holds events.jsonl, round-N previews, run.json and final/. Without a critic, the visual score is pending. The free planner can still use the measured reference distance to select the closest preview.
 
 The planner receives the brief, candidate recipes and editable fields. The critic receives the brief, selected recipe, rubric and rendered PNG. Each role can use its own model and endpoint. The selected provider and model IDs appear in run.json. The compiler, source checks and final Blender render run on the workstation.
 
@@ -100,9 +132,13 @@ molviz mine --text docs/tutorials/IMPORT_METHOD.md --template hero_v1 \
 python -m pytest -q
 .tools/blender-5.3.0-linux-x64/5.3/python/bin/python3.13 eval/map_checks.py
 molviz eval --suite briefs_v1 --out out/eval_report.json
+molviz eval --suite composition_v2 --out out/composition-checks.json
 molviz eval --suite first_pass --out out/first_pass.json
 molviz eval --suite agent_briefs --out out/agent-benchmark.json
 python eval/model_contract.py
+(cd studio && npm test)
 ```
+
+`composition_v2` renders six cases spanning all six layer builders, nine node operations, a missing ligand, mmCIF, density, DNA and a sectioned surface. It checks each saved scene and replays a freshly generated program on a deliberately altered, temporary in-memory copy. The report contains the actual renderer backend and per-layer results.
 
 `briefs_v1` recompiles all 19 recipes, reopens their scenes and audits molecular geometry. The nine basic presets have 7 × 7-window RGB SSIM references. The six Luminous Lab styles use composition, alpha coverage or molecular visibility checks. The four Brady Johnston styles compare paired renders with their project-specific geometry visible and hidden. `first_pass` evaluates preassigned briefs separately from tuned recipe images. The historical scorecards in eval/first_pass_reviews.json apply to the earlier rendered images. Supply a larger assignment set with --briefs and paired human scorecards with --human-reviews. `agent_briefs` measures bilingual local retrieval and actual preview compilation. model_contract.py exercises real renders with clearly scripted model replies.

@@ -9,6 +9,11 @@ from molviz.cli import ROOT
 
 
 def launch(*, setup=None):
+    # WSLg's Mesa EGL cleanup can race WebKit's Skia paint threads on exit.
+    # This affects page painting only. The 3D guide and Cycles keep their backends.
+    if "microsoft" in os.uname().release.lower():
+        os.environ.setdefault("WEBKIT_SKIA_ENABLE_CPU_RENDERING", "1")
+
     from anyio import to_thread
     from anyio.from_thread import start_blocking_portal
     from pytauri import Commands
@@ -23,6 +28,8 @@ def launch(*, setup=None):
         for key in (
             "bootstrap",
             "structure",
+            "reference",
+            "compose",
             "preferences",
             "recipe",
             "model_config",

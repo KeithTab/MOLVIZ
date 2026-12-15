@@ -2,7 +2,9 @@
 
 import argparse
 import fcntl
+import hashlib
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -21,10 +23,15 @@ def blender_bin():
     override = os.environ.get("MOLVIZ_BLENDER")
     if override:
         return override
-    local = ROOT / ".tools/blender-5.3.0-linux-x64/blender"
-    if sys.platform.startswith("linux") and local.is_file():
-        return str(local)
-    return shutil.which("blender") or "blender"
+    data_home = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share")
+    for candidate in (
+        ROOT / ".tools/blender-5.3.0-linux-x64/blender",
+        data_home / "MOLVIZ/blender-5.3/blender",
+        Path("/opt/blender-5.3.0-linux-x64/blender"),
+    ):
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    return shutil.which("blender-5.3") or shutil.which("blender") or "blender"
 
 
 def source_kind(value, override, default):
@@ -80,10 +87,11 @@ def main(argv=None):
             if embedded and "--" in sys.argv
             else sys.argv[1:]
         )
-    if argv and argv[0] in ("agent", "mine"):
+    if argv and argv[0] in ("agent", "mine", "compose"):
         if embedded:
-            raise ValueError("Run agent and mine with the host Conda molviz command.")
-        tool = {"agent": "agent/loop.py", "mine": "mining/text.py"}[argv[0]]
+            raise ValueError("Run planning and mining on the host.")
+        tool = {"agent": "agent/loop.py", "mine": "mining/text.py",
+                "compose": "agent/draft.py"}[argv[0]]
         subprocess.run([sys.executable, str(ROOT / tool), *argv[1:]], check=True)
         return
     parser = argparse.ArgumentParser(prog="molviz")
@@ -106,7 +114,7 @@ def main(argv=None):
     evaluation = sub.add_parser("eval")
     evaluation.add_argument(
         "--suite",
-        choices=["briefs_v1", "first_pass", "agent_briefs"],
+        choices=["briefs_v1", "composition_v2", "first_pass", "agent_briefs"],
         default="briefs_v1",
     )
     evaluation.add_argument("--out", type=Path, default=Path("out/eval_report.json"))
@@ -119,7 +127,7 @@ def main(argv=None):
     evaluation.add_argument(
         "--human-reviews", type=Path, help="Paired human scorecards for calibration"
     )
-    for name in ("agent", "mine"):
+    for name in ("agent", "mine", "compose"):
         sub.add_parser(name)
     sub.add_parser("studio", help="Open the native desktop workbench")
     args = parser.parse_args(argv)
@@ -130,6 +138,11 @@ def main(argv=None):
 
         return studio()
     if args.command == "eval":
+        if args.suite == "composition_v2":
+            from eval.composition_suite import run_composition_suite
+
+            run_composition_suite(ROOT, blender_bin(), args.out)
+            return
         if args.suite == "agent_briefs":
             from eval.agent_suite import run_agent_suite
 
@@ -153,7 +166,8 @@ def main(argv=None):
         return
     if args.command != "render":
         parser.error(f"Unknown command {args.command}")
-    recipe = resolved(Recipe.load(args.recipe))
+    authored = Recipe.load(args.recipe)
+    recipe = resolved(authored)
     value = args.pdb or recipe["data"]["id"]
     kind = source_kind(value, args.source, recipe["data"]["source"])
     path = source(value, embedded, kind)
@@ -171,9 +185,12 @@ def main(argv=None):
             "--pdb",
             str(path),
         ]
-        subprocess.run(
-            command, check=True, env={**os.environ, "MOLVIZ_PYTHON": sys.executable}
-        )
+        env = dict(os.environ, MOLVIZ_PYTHON=sys.executable)
+        if recipe["render"]["engine"] == "eevee":
+            from desktop.blender_gl import graphics_command
+
+            command, env = graphics_command(command, env)
+        subprocess.run(command, check=True, env=env)
         return
     from data import load_recipe_structure
     from render import configure, export
@@ -185,6 +202,9 @@ def main(argv=None):
     recipe["data"].update(id=path.name if kind == "map" else path.stem, source=kind)
     recipe["render"]["device"] = args.device or recipe["render"].get("device", "auto")
     Recipe(recipe).validate()
+    authored["data"].update(id=recipe["data"]["id"], source=kind)
+    if args.device:
+        authored["render"]["device"] = args.device
     if args.preview:
         width, height = recipe["render"]["resolution"]
         ratio = min(640 / width, 360 / height, 1)
@@ -198,13 +218,19 @@ def main(argv=None):
     configure(recipe)
     objects = build_structure(structure, recipe)
     apply_annotations(objects, structure, recipe)
+    if "design" in recipe:
+        from composition.build import build_design
+
+        for note in build_design(objects, structure, recipe):
+            adaptations.append(note)
+            print(f"[MOLVIZ] {note}", flush=True)
     build_stage(objects, recipe, structure)
     checks = validate_scene(structure, recipe)
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out) as temp:
         stage = Path(temp)
-        export(stage, recipe, path, structure, checks, args.preview, adaptations)
+        export(stage, recipe, path, structure, checks, args.preview, adaptations, authored)
         publish(stage, out)
     detail = (
         "density contour" if structure.density else f"{checks['residues']} residues"
@@ -236,9 +262,25 @@ def _publish_locked(stage, out):
     published = []
     try:
         previous_manifest = out / "scene.json"
+        provenance = out / "provenance.json"
+        prior = {}
+        if previous_manifest.is_file() and provenance.is_file():
+            prior = json.loads(provenance.read_bytes())
+        # A user may edit a program or a recipe next to its .blend. Retire only
+        # unmodified files owned by the previous export, with the same rollback
+        # guarantee as the rendered image.
+        for key, name in (("program", "design.py"), ("authored_recipe", "recipe.json")):
+            target, new = out / name, stage / name
+            if not target.is_file():
+                continue
+            digest = hashlib.sha256(target.read_bytes()).hexdigest()
+            if prior.get(key, {}).get("sha256") == digest:
+                if not new.exists():
+                    os.replace(target, backup / name)
+                    published.append(target)
+            elif new.exists() and hashlib.sha256(new.read_bytes()).hexdigest() != digest:
+                raise ValueError(f"Keeping local edits to {name}. Choose a separate output directory.")
         if previous_manifest.is_file() and not (stage / "render.png").exists():
-            import json
-
             old = json.loads(previous_manifest.read_text())
             previous_image = out / "render.png"
             if old.get("image") == "render.png" and previous_image.is_file():
@@ -269,7 +311,11 @@ def run():
     try:
         main()
     except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as err:
-        print(f"[MOLVIZ] {err}", file=sys.stderr, flush=True)
+        message = str(err)
+        if isinstance(err, FileNotFoundError) and err.filename == blender_bin():
+            message = ("Blender 5.3 was not found. Choose Blender executable in Workspace settings, "
+                       "set MOLVIZ_BLENDER or use the standalone AppImage.")
+        print(f"[MOLVIZ] {message}", file=sys.stderr, flush=True)
         raise SystemExit(1) from err
 
 

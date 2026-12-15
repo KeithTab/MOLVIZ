@@ -40,6 +40,11 @@ if ! "$prefix/bin/python" -m pip install --disable-pip-version-check --no-index 
 fi
 "$prefix/bin/python" packaging/studio_runtime.py
 "$prefix/bin/python" -m pip install --no-index --no-build-isolation -e ".[agent,eval,mining,desktop]"
+if command -v "${CXX:-c++}" >/dev/null 2>&1; then
+    "$prefix/bin/python" packaging/build_native.py
+else
+    echo "C++17 compiler unavailable. Using the Python geometry implementation."
+fi
 release=blender-5.3.0-linux-x64
 if [[ ! -x ".tools/$release/blender" ]]; then
     archive=${MOLVIZ_BLENDER_ARCHIVE:-"$scratch/$release.tar.xz"}

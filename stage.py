@@ -131,6 +131,12 @@ def build_stage(objects, recipe, structure=None):
         [("key", (-1, 1.4, 1.8)), ("fill", (1, -0.3, 1.2)), ("rim", (0.4, 0.9, -1.3))],
         presets[spec["preset"]],
     ):
+        if name == "key" and "design" in recipe:
+            design = recipe["design"]
+            if "key_angle" in design:
+                offset = Matrix.Rotation(math.radians(design["key_angle"]), 3, "Z") @ Vector(offset)
+            if "key_tint" in design:
+                tint = rgb(design["key_tint"])[:3]
         light = bpy.data.lights.new(name, "AREA")
         light.energy = spec[name + "_energy"] * radius**2
         light.size, light.color = spec["light_size"] * radius, tint

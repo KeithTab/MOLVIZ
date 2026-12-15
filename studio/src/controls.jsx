@@ -1,10 +1,11 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Dialog, Select, Button } from "@radix-ui/themes";
 import {
   X,
   FolderOpen,
   FileJson,
   Check,
+  Search,
   Layers3,
   Boxes,
   Dna,
@@ -19,15 +20,21 @@ import {
 } from "lucide-react";
 import { call, choose, saveJson, structureFiles } from "./api";
 import { ModelServiceFields, providerLabels } from "./ModelServiceFields";
-export function Modal({ title, open, onClose, children, wide = false }) {
+export function Modal({ title, open, onClose, children, wide = false, className = "" }) {
+  const heading = useRef(null);
   return (
     <Dialog.Root open={open} onOpenChange={(v) => !v && onClose()}>
       <Dialog.Content
         aria-describedby={undefined}
-        className={wide ? "modal wide" : "modal"}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          const target = heading.current?.closest('[role="dialog"]')?.querySelector("[data-autofocus]");
+          (target || heading.current)?.focus({ preventScroll: true });
+        }}
+        className={`modal ${wide ? "wide" : ""} ${className}`}
       >
         <div className="modal-head">
-          <Dialog.Title>{title}</Dialog.Title>
+          <Dialog.Title ref={heading} tabIndex={-1}>{title}</Dialog.Title>
           <Dialog.Close>
             <button className="icon-only" aria-label="Close dialog">
               <X size={19} />
@@ -70,18 +77,42 @@ export function Field({ label, children }) {
     </label>
   );
 }
+export function SearchField({ label, placeholder, value, onChange, autoFocus = false }) {
+  return (
+    <div className="search-field">
+      <Search size={16} />
+      <input aria-label={label} placeholder={placeholder} data-autofocus={autoFocus ? "" : undefined}
+        value={value} onChange={(e) => onChange(e.target.value)} />
+      {value && <button aria-label="Clear search" onClick={() => onChange("")}><X size={15} /></button>}
+    </div>
+  );
+}
 export function PathField({
   value,
   onChange,
   label,
   extensions,
   directory = false,
+  autoFocus = false,
+  current,
 }) {
+  const id = useId();
   return (
-    <Field label={label}>
+    <div className="field">
+      <div className="path-label">
+        <label htmlFor={id}>{label}</label>
+        {current && current.path !== value && (
+          <button className="text-button" type="button" title={current.path}
+            onClick={() => onChange(current.path)}>
+            Use {current.name}
+          </button>
+        )}
+      </div>
       <div className="input-pair">
         <input
+          id={id}
           value={value || ""}
+          data-autofocus={autoFocus ? "" : undefined}
           onChange={(e) => onChange(e.target.value)}
           aria-label={label}
         />
@@ -96,7 +127,7 @@ export function PathField({
           <FolderOpen size={16} />
         </button>
       </div>
-    </Field>
+    </div>
   );
 }
 export function Editor({ recipe, onApply, onClose, fail }) {
@@ -126,6 +157,8 @@ export function Editor({ recipe, onApply, onClose, fail }) {
     <Modal title="Recipe editor" open onClose={onClose} wide>
       <textarea
         className="code-input"
+        data-autofocus=""
+        aria-label="Recipe JSON"
         value={raw}
         spellCheck={false}
         onChange={(e) => setRaw(e.target.value)}
@@ -253,6 +286,7 @@ export function ImportDialog({ initial, onApply, onClose }) {
       >
         <PathField
           label="PDB accession or local file"
+          autoFocus
           value={input}
           onChange={set}
           extensions={structureFiles}
@@ -297,12 +331,13 @@ export function PresetCard({ item, active, select, thumb }) {
     <button
       className={"preset " + (active ? "selected" : "")}
       onClick={() => select(item)}
+      aria-label={item.name}
       aria-pressed={active}
       title={item.name + " · " + item.group}
     >
       <div className={"preset-art p-" + item.id}>
         {thumb ? (
-          <img src={thumb} alt="" />
+          <img src={thumb} alt="" draggable={false} />
         ) : (
           <Icon size={34} strokeWidth={1.25} />
         )}

@@ -51,7 +51,8 @@ def cycles_device(scene, requested):
 def configure(recipe):
     if bpy.app.version[:2] != (5, 3):
         raise ValueError(
-            f"Select Blender 5.3 with MOLVIZ_BLENDER (found {bpy.app.version_string})"
+            f"Blender 5.3 is required (found {bpy.app.version_string}). "
+            "Choose it in Workspace settings or set MOLVIZ_BLENDER."
         )
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -116,10 +117,24 @@ def dump(path, obj):
     path.write_text(json.dumps(obj, indent=2, allow_nan=False) + "\n", encoding="utf8")
 
 
-def export(out, recipe, path, structure, checks, preview, adaptations=()):
+def export(out, recipe, path, structure, checks, preview, adaptations=(), authored=None):
+    from geometry import backend_name
+
     scene = bpy.context.scene
     image = "preview.png" if preview else "render.png"
     scene.render.filepath = "//" + image
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    extra = {}
+    if "design" in recipe:
+        from composition.program import export_program
+
+        dump(out / "recipe.json", authored or recipe)
+        extra["authored_recipe"] = dict(
+            filename="recipe.json", sha256=hashlib.sha256((out / "recipe.json").read_bytes()).hexdigest()
+        )
+        extra["program"] = export_program(out, scene, recipe, checks["materials"], digest)
+        if reference := recipe["design"].get("reference"):
+            extra["reference"] = reference
     bpy.ops.wm.save_as_mainfile(filepath=str(out / "scene.blend"))
     start = time.monotonic()
     bpy.ops.render.render(write_still=True)
@@ -138,11 +153,13 @@ def export(out, recipe, path, structure, checks, preview, adaptations=()):
     provenance = dict(
         recipe["provenance"],
         input_file=path.name,
-        input_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+        input_sha256=digest,
         blender=bpy.app.version_string,
+        geometry_backend=backend_name(),
         build=bpy.app.build_hash.decode(),
         recipe=recipe["id"],
         output_license="Unspecified by project owner",
+        **extra,
     )
     dump(out / "provenance.json", provenance)
     dump(

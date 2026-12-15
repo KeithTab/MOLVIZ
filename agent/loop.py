@@ -6,12 +6,17 @@ import os
 import re
 import subprocess
 import sys
+from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import mkdtemp
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from agent.compose import VISUAL_EDITS, compose, edit_design
+from agent.reference import analyze, difference
+from agent.style import refine
+from composition.contract import blank_recipe
 from agent.planner import EDITABLE, candidates, fill_recipe, list_recipes, requested_subjects, select_input
 from agent.provider import ModelClient, PROVIDERS, load_models
 from cli import source
@@ -53,6 +58,11 @@ def run_agent(
     source_kind="pdb",
     *,
     critic_provider=_SHARED_MODEL,
+    free=False,
+    reference=None,
+    strength=1.0,
+    send_reference=False,
+    reference_sha256=None,
 ):
     if critic_provider is _SHARED_MODEL:
         critic_provider = provider
@@ -66,18 +76,25 @@ def run_agent(
     ):
         source_kind = "map"
     path = source(value, False, source_kind)
-    recipes = list_recipes()
-    template = recipes["density_model_v1" if source_kind == "map" else "hero_v1"]
+    free = bool(free or reference)
+    if send_reference and not reference:
+        raise ValueError("Choose a reference before sharing it.")
+    target = analyze(reference) if reference else None
+    if reference_sha256 and (not target or target.profile["sha256"] != reference_sha256):
+        raise ValueError("The selected reference image changed. Select it again.")
+    recipes = {} if free else list_recipes()
+    template = blank_recipe({"source": source_kind}) if free else recipes["density_model_v1" if source_kind == "map" else "hero_v1"]
     selection = dict(
         template["data"],
         source=source_kind,
         id=path.name if source_kind == "map" else path.stem,
     )
-    structure = None
-    if source_kind == "map":
+    structure = None if source_kind == "map" else load_structure(path, selection, allow_dna=True)
+    if free:
+        keys = []
+    elif source_kind == "map":
         keys = ["density_model_v1"]
     else:
-        structure = load_structure(path, selection, allow_dna=True)
         keys = candidates(brief, recipes, structure)
     templates = {k: requested_subjects(brief, recipes[k], structure) for k in keys}
     out.mkdir(parents=True, exist_ok=True)
@@ -101,9 +118,16 @@ def run_agent(
         )
         for role, client in (("planner", provider), ("critic", critic_provider))
     }
-    record("list_recipes", candidates=keys, brief=brief, input=path.name, models=models)
-    key, changes = keys[0], {}
-    if provider:
+    if free:
+        record("compose", brief=brief, input=path.name, models=models,
+               reference=target.profile if target else None, shared_thumbnail=send_reference)
+        recipe = compose(brief, data=selection, structure=structure, provider=provider,
+                         reference=target, strength=strength, send_reference=send_reference)
+        key, changes = recipe["id"], {}
+    else:
+        record("list_recipes", candidates=keys, brief=brief, input=path.name, models=models)
+        key, changes = keys[0], {}
+    if provider and not free:
         adaptations = {}
         if source_kind != "map":
             for name, template in templates.items():
@@ -132,8 +156,10 @@ def run_agent(
             )
             if level:
                 changes["data.isovalue"] = float(level[1])
-    base = Recipe(dict(templates[key], data=selection))
-    recipe = fill_recipe(base, changes)
+    if not free:
+        recipe = Recipe(dict(templates[key], data=selection))
+    recipe = fill_recipe(recipe, changes)
+    best_distance = None
     best, best_score, winning_round = None, None, None
     for index in range(1, max_rounds + 1):
         stage = work / f"round-{index}"
@@ -150,23 +176,43 @@ def run_agent(
         record("preview", round=index, image=str(stage.name + "/preview.png"))
         record("validate", round=index, passed=True, checks=manifest["checks"],
                adaptations=manifest.get("adaptations", []))
+        distance = None
+        preview = stage / "preview.png"
+        if target or (free and critic_provider):
+            preview = analyze(preview)
+        if target:
+            observed = preview.profile
+            distance = difference(target.profile, observed)
+            record("reference_distance", round=index, distance=distance, observed=observed)
+        if critic_provider is None and target:
+            if best_distance is None or distance < best_distance:
+                best, winning_round, best_distance = recipe, index, distance
+            if index == max_rounds or distance < .01:
+                break
+            recipe = refine(recipe, observed)
+            changes = {"appearance_feedback": distance}
+            continue
         if critic_provider is None:
             best, winning_round = recipe, index
             record("critique", round=index, status="awaiting visual review")
             break
         try:
+            review_recipe = deepcopy(manifest.get("recipe", recipe))
+            if free:
+                review_recipe["design"].get("reference", {}).pop("sha256", None)
+                review_recipe["data"].pop("id", None)
             review = critic_provider.ask(
                 "Review this actual preview against the brief. Return JSON with dimensions "
                 "(one score 1-5 and reason per named dimension) and changes (allowed parameter "
                 "paths and replacement values). Return no code.",
                 dict(
                     brief=brief,
-                    recipe=manifest.get("recipe", recipe),
+                    recipe=review_recipe,
                     adaptations=manifest.get("adaptations", []),
                     weights=WEIGHTS,
-                    allowed=sorted(EDITABLE),
+                    allowed=sorted(VISUAL_EDITS if free else EDITABLE),
                 ),
-                stage / "preview.png",
+                preview,
             )
             rating = score(review.get("dimensions", {}))
         except (ValueError, OSError) as error:
@@ -183,11 +229,11 @@ def run_agent(
             changes=changes,
         )
         if best_score is None or rating > best_score:
-            best, best_score, winning_round = recipe, rating, index
+            best, best_score, winning_round, best_distance = recipe, rating, index, distance
         if rating >= 4 or not changes or index == max_rounds:
             break
         try:
-            recipe = fill_recipe(recipe, changes)
+            recipe = (edit_design if free else fill_recipe)(recipe, changes)
         except ValueError as error:
             record("fill_recipe", round=index + 1, rejected=str(error))
             break
@@ -208,6 +254,8 @@ def run_agent(
         score=best_score,
         final="final",
         human_review=None,
+        mode="composition" if free else "presets",
+        reference_distance=best_distance,
     )
     (work / "run.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf8"
@@ -218,7 +266,13 @@ def run_agent(
 
 def main():
     parser = argparse.ArgumentParser(prog="molviz agent")
-    parser.add_argument("--brief", required=True)
+    parser.add_argument("--brief", default="")
+    parser.add_argument("--compose", action="store_true", help="Generate a free v2 design")
+    parser.add_argument("--reference", type=Path, help="Local style reference, implies --compose")
+    parser.add_argument("--reference-sha256", help="Expected hash of the reference image")
+    parser.add_argument("--strength", type=float, default=1.)
+    parser.add_argument("--send-reference", action="store_true",
+                        help="Send a sanitized thumbnail to the selected planner")
     parser.add_argument("--pdb")
     parser.add_argument("--source", choices=["pdb", "mmcif", "map"], default="pdb")
     parser.add_argument("--out", type=Path, default=Path("out/agent"))
@@ -249,6 +303,8 @@ def main():
         help="Read a JSON object of role API keys from stdin with --model-config",
     )
     args = parser.parse_args()
+    if not args.brief.strip() and not args.reference:
+        parser.error("Supply a figure brief or a reference image.")
     if args.model_keys_stdin and not args.model_config:
         parser.error("--model-keys-stdin requires --model-config.")
     if args.model_config:
@@ -268,11 +324,13 @@ def main():
         planner, critic = load_models(args.model_config, api_keys=keys)
     else:
         provider = args.provider or "compatible"
-        model_id = args.model or os.getenv("MOLVIZ_MODEL")
+        explicit_service = args.provider or args.endpoint or args.api_key_env or args.planner_only
+        local_design = (args.compose or args.reference) and not explicit_service
+        model_id = args.model or (None if local_design else os.getenv("MOLVIZ_MODEL"))
         endpoint = args.endpoint
         if endpoint is None and provider == "compatible":
             endpoint = os.getenv("MOLVIZ_ENDPOINT")
-        if not model_id and (args.provider or args.api_key_env or args.planner_only):
+        if not model_id and explicit_service:
             parser.error("Select a model ID with --model or MOLVIZ_MODEL.")
         planner = (
             ModelClient(
@@ -290,6 +348,11 @@ def main():
         planner,
         args.source,
         critic_provider=critic,
+        free=args.compose,
+        reference=args.reference,
+        strength=args.strength,
+        send_reference=args.send_reference,
+        reference_sha256=args.reference_sha256,
     )
 
 

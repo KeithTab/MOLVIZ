@@ -1,11 +1,40 @@
 """Camera framing, input freshness and composition in the Linux workbench."""
 
+from base64 import b64decode
+
 import numpy as np
 import pytest
 
 from molviz.cli import ROOT
 from molviz.config import Recipe
 from molviz.desktop.workbench import Workbench
+
+
+@pytest.mark.parametrize("dimensions", [(1920, 1080), (1600, 1600), (1080, 1920)])
+def test_studio_frame_and_vertex_colors(tmp_path, dimensions):
+    from molviz.desktop.view_camera import Camera
+
+    service = Workbench(tmp_path)
+    recipe = service.recipe(recipe=Recipe.load("figure_sequence_v1"), migrate=True)
+    recipe["render"]["resolution"] = [
+        dict(value=size, min=640, max=2160) for size in dimensions
+    ]
+    result = service.structure(str(ROOT / "assets/1MBO.pdb"), recipe)
+    assert result["resolution"] == list(dimensions)
+    mesh = result["mesh"]
+    vertices = np.frombuffer(b64decode(mesh["vertices"]), np.float32).reshape(-1, 3)
+    colors = np.frombuffer(b64decode(mesh["colors"]), np.uint8).reshape(-1, 3)
+    normals = np.frombuffer(b64decode(mesh["normals"]), np.float32).reshape(-1, 3)
+    indices = np.frombuffer(b64decode(mesh["indices"]), np.uint32)
+    assert vertices.shape == colors.shape == normals.shape
+    assert np.isfinite(normals).all() and indices.max() < len(vertices)
+    assert all(
+        np.any((colors == list(bytes.fromhex(color[1:]))).all(axis=1))
+        for color in recipe["represent"]["color"]["palette"]
+    )
+    camera = Camera(result["camera"], vertices, dimensions[0] / dimensions[1])
+    xy, depth = camera.project(vertices)
+    assert depth.min() > 0 and xy.min() > 0 and xy.max() < 1
 
 
 def test_changed_structure_requires_reimport(tmp_path):

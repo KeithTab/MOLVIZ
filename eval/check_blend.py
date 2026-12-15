@@ -1,5 +1,6 @@
 """Run inside a Blender process with the exported scene open."""
 
+from hashlib import sha256
 import json
 import sys
 from pathlib import Path
@@ -8,6 +9,7 @@ import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from config import Recipe
 from data import load_recipe_structure
 from eval.validators import validate_scene
 
@@ -23,6 +25,20 @@ def check(path, corrupt=False):
         str(Path(bpy.data.filepath).with_name(manifest["image"]))
     )
     assert list(image.size) == r["render"]["resolution"]
+    if "design" in r:
+        out = Path(bpy.data.filepath).parent
+        authored = Recipe.load(out / "recipe.json")
+        assert authored["design"] == r["design"]
+        src = (out / "design.py").read_bytes()
+        embedded = bpy.data.texts["design.py"]
+        assert not embedded.use_module and embedded.as_string().encode("utf8") == src
+        provenance = json.loads((out / "provenance.json").read_bytes())
+        program = provenance["program"]
+        assert program == dict(filename="design.py", sha256=sha256(src).hexdigest(), auto_run=False)
+        assert provenance["authored_recipe"]["sha256"] == sha256((out / "recipe.json").read_bytes()).hexdigest()
+        for name, light in manifest["lights"].items():
+            obj = scene.objects[name]
+            assert obj.data.energy == light["energy"] and list(obj.location) == light["position"]
     if not corrupt:
         return
     protein = next(o for o in scene.objects if o.get("role") == "cartoon")

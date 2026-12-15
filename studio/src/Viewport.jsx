@@ -7,6 +7,7 @@ import {
   Scene,
   PerspectiveCamera,
   WebGLRenderer,
+  PCFShadowMap,
   DirectionalLight,
   HemisphereLight,
   Color,
@@ -14,13 +15,15 @@ import {
   Vector3,
   Quaternion,
 } from "three";
-import { Rotate3D, Hand, ZoomIn, ZoomOut, Scan } from "lucide-react";
+import { Popover } from "@radix-ui/themes";
+import { Rotate3D, Hand, Plus, Minus, Scan, CircleHelp } from "lucide-react";
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const decode = (str, Type) =>
   new Type(Uint8Array.from(atob(str), (c) => c.charCodeAt(0)).buffer);
-const tintBlue = new Color("#554ad5"),
-  tintGreen = new Color("#039ca5"),
-  tintLig = new Color("#dc8238");
+const tintViolet = new Color("#7048d8"),
+  tintBlue = new Color("#375fe2"),
+  tintCyan = new Color("#05a7c9"),
+  tintLig = new Color("#f49332");
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 function ball(x, y) {
   const r = x * x + y * y;
@@ -38,7 +41,30 @@ function projection(camera, p, w, h) {
   const n = p.clone().project(camera);
   return [((n.x + 1) * w) / 2, ((1 - n.y) * h) / 2, n.z];
 }
-function moleculeGeometry(data) {
+// A bounded shadow map makes crossings in the opaque ribbon guide easier to read.
+function lightGuide(renderer, scene, key, mesh) {
+  const direction = key.position.clone().normalize();
+  mesh.geometry.computeBoundingSphere();
+  const { center, radius } = mesh.geometry.boundingSphere;
+  key.target.position.copy(center);
+  scene.add(key, key.target);
+  Object.assign(key.shadow.camera, {
+    left: -radius, right: radius, bottom: -radius, top: radius,
+    near: .01, far: 4 * radius,
+  });
+  key.shadow.camera.updateProjectionMatrix();
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.intensity = .38;
+  key.shadow.radius = 3;
+  key.shadow.bias = -.0004;
+  key.shadow.normalBias = radius * .004;
+  key.castShadow = mesh.receiveShadow = mesh.castShadow = true;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  return (camera) => key.position.copy(direction).applyQuaternion(camera.quaternion)
+    .multiplyScalar(radius * 2).add(center);
+}
+function moleculeGeometry(data, styled) {
   const p = decode(data.vertices, Float32Array),
     n = decode(data.normals, Float32Array),
     rgb = decode(data.colors, Uint8Array);
@@ -53,14 +79,11 @@ function moleculeGeometry(data) {
   }
   const col = new Color();
   for (let i = 0; i < p.length; i += 3) {
-    if (rgb[i] === 80 && rgb[i + 1] === 197)
-      col
-        .copy(tintBlue)
-        .lerp(
-          tintGreen,
-          clamp((p[i] + 0.45 * p[i + 2] - lo) / (hi - lo || 1), 0, 1),
-        );
-    else if (rgb[i] === 233 && rgb[i + 1] === 180) col.copy(tintLig);
+    if (!styled && rgb[i] === 80 && rgb[i + 1] === 197) {
+      const t = clamp((p[i] + 0.45 * p[i + 2] - lo) / (hi - lo || 1), 0, 1);
+      if (t < 0.5) col.copy(tintViolet).lerp(tintBlue, t * 2);
+      else col.copy(tintBlue).lerp(tintCyan, (t - 0.5) * 2);
+    } else if (!styled && rgb[i] === 233 && rgb[i + 1] === 180) col.copy(tintLig);
     else col.setRGB(rgb[i] / 255, rgb[i + 1] / 255, rgb[i + 2] / 255, "srgb");
     col.toArray(colors, i);
   }
@@ -72,13 +95,13 @@ function moleculeGeometry(data) {
   return geometry;
 }
 // Painter's algorithm also keeps the shaded molecular guide interactive on software-only WebKit.
-function paintMesh(ctx, geo, camera, w, h) {
+function paintMesh(ctx, geo, camera, w, h, keyPosition) {
   const pos = geo.attributes.position.array,
     norm = geo.attributes.normal.array,
     col = geo.attributes.color.array,
     idx = geo.index.array;
   const projected = new Float32Array(pos.length),
-    light = V(-0.45, 0.65, 1).normalize().applyQuaternion(camera.quaternion);
+    light = keyPosition.clone().normalize().applyQuaternion(camera.quaternion);
   const temp = V(),
     shades = new Array(pos.length / 3);
   for (let i = 0; i < pos.length; i += 3) {
@@ -109,7 +132,6 @@ function paintMesh(ctx, geo, camera, w, h) {
     ]);
   }
   faces.sort((a, b) => b[0] - a[0]);
-  ctx.clearRect(0, 0, w, h);
   ctx.lineWidth = 0.55;
   for (const [, a, b, c] of faces) {
     ctx.fillStyle = ctx.strokeStyle = shades[a / 3];
@@ -141,16 +163,18 @@ export default function Viewport({
   callbacks.current = { onEdit, onFocus, mode };
   useEffect(() => {
     if (!model?.mesh || !mount.current) return;
-    const frame = mount.current,
-      scene = new Scene(),
-      g = moleculeGeometry(model.mesh);
-    const surface = new MeshPhongMaterial({
-      vertexColors: true,
-      side: DoubleSide,
-      shininess: 42,
-      specular: 0x486175,
+    const frame = mount.current, scene = new Scene();
+    const meshes = [model.mesh, ...(model.overlays || [])].map((batch) => {
+      const opacity = batch.opacity ?? 1;
+      const material = new MeshPhongMaterial({
+        vertexColors: true, side: DoubleSide,
+        shininess: model.style ? 4 + 94 * (1 - batch.roughness) : 28,
+        specular: model.style ? 0x486175 : 0x394578, opacity, transparent: opacity < 1, depthWrite: opacity >= 1,
+      });
+      const mesh = new Mesh(moleculeGeometry(batch, !!model.style), material);
+      scene.add(mesh);
+      return mesh;
     });
-    scene.add(new Mesh(g, surface));
     const start =
       dirtyRef.current && poseRef.current ? poseRef.current : cameraSpec;
     let lens = start.lens;
@@ -162,24 +186,29 @@ export default function Viewport({
     );
     let target = restore(camera, start),
       initial = cameraSpec.view.distance;
-    scene.add(new HemisphereLight(0xf5fcff, 0xb1b8cd, 1.85));
-    const key = new DirectionalLight(0xffffff, 2.2);
+    // Keep the key and rim lights in view space when the camera orbits or pans.
+    scene.add(new HemisphereLight(0xfbfcff, 0xafaed6, 1.48));
+    const key = new DirectionalLight(model.style?.tint || 0xffffff, 2.35);
     key.position.set(-3, 4, 5);
-    camera.add(key);
-    const fill = new DirectionalLight(0xb9e7fc, 1.05);
+    if (model.style)
+      key.position.applyAxisAngle(V(0, 0, 1), model.style.angle * Math.PI / 180);
+    camera.add(key, key.target);
+    const fill = new DirectionalLight(0xc0e3ff, 1.48);
     fill.position.set(3, 2, -2);
-    camera.add(fill);
+    camera.add(fill, fill.target);
     scene.add(camera);
-    let renderer,
+    const small = meshes[0].geometry.attributes.position.count < 100000;
+    let updateKey, renderer,
       ctx,
       canvas = document.createElement("canvas");
     try {
       renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     } catch {
       canvas = document.createElement("canvas");
       ctx = canvas.getContext("2d");
     }
+    if (renderer && small && !model.style)
+      updateKey = lightGuide(renderer, scene, key, meshes[0]);
     canvas.setAttribute("aria-label", "Interactive molecular structure");
     frame.appendChild(canvas);
     let w = 1,
@@ -204,8 +233,17 @@ export default function Viewport({
       raf = 0;
       if (disposed) return;
       record();
-      if (renderer) renderer.render(scene, camera);
-      else paintMesh(ctx, g, camera, w, h);
+      if (renderer) {
+        updateKey?.(camera);
+        renderer.render(scene, camera);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+        for (const mesh of meshes) {
+          ctx.globalAlpha = mesh.material.opacity;
+          paintMesh(ctx, mesh.geometry, camera, w, h, key.position);
+        }
+        ctx.globalAlpha = 1;
+      }
       const distance = poseRef.current.view.distance,
         perPixel = (36 * distance) / (lens * w);
       const power = 10 ** Math.floor(Math.log10(perPixel * 60));
@@ -214,6 +252,7 @@ export default function Viewport({
       setScale({
         width: units / perPixel,
         label: Number(units.toPrecision(2)) + " Å",
+        zoom: Math.round(100 * (lens / model.camera.lens) * model.camera.view.distance / distance),
       });
       const a = axis.current?.getContext("2d");
       if (a) {
@@ -246,8 +285,11 @@ export default function Viewport({
       w = frame.clientWidth;
       h = frame.clientHeight;
       if (!w || !h) return;
-      if (renderer) renderer.setSize(w, h, false);
-      else {
+      if (renderer) {
+        const ratio = Math.min(Math.max(devicePixelRatio, small ? 1.6 : 1), 2,
+          Math.max(1, Math.sqrt(2400000 / (w * h))));
+        renderer.setDrawingBufferSize(w, h, ratio);
+      } else {
         canvas.width = w;
         canvas.height = h;
       }
@@ -360,63 +402,86 @@ export default function Viewport({
         modified();
       },
     };
+    function shortcut(event) {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
+      if (event.target.closest?.("input, textarea, select, [contenteditable], [role=listbox]")) return;
+      const overlay = document.querySelector('[role=dialog], [role=listbox], [role=menu]');
+      if (overlay && !overlay.contains(frame)) return;
+      switch (event.key.toLowerCase()) {
+        case "o": setMode("orbit"); break;
+        case "p": setMode("pan"); break;
+        case "+": case "=": zoom(1); break;
+        case "-": zoom(-1); break;
+        case "0": actions.current.reset(); break;
+        default: return;
+      }
+      event.preventDefault();
+    }
+    document.addEventListener("keydown", shortcut);
     resize();
     return () => {
+      document.removeEventListener("keydown", shortcut);
       disposed = true;
       observer.disconnect();
       cancelAnimationFrame(raf);
       Object.entries(events).forEach(([k, v]) =>
         canvas.removeEventListener(k, v),
       );
-      g.dispose();
-      surface.dispose();
+      for (const mesh of meshes) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      }
+      key.shadow.dispose();
       renderer?.dispose();
+      renderer?.forceContextLoss();
       canvas.remove();
       actions.current = null;
     };
-  }, [model, cameraSpec, aspect, poseRef, dirtyRef]);
+  }, [model, cameraSpec, aspect, poseRef, dirtyRef, setMode]);
   return (
     <div className="viewport-stage">
       <div
-        className="frame-box"
-        style={{ aspectRatio: aspect }}
+        className={"frame-box" + (aspect < 1.5 ? " narrow-frame" : "")}
+        style={{ aspectRatio: aspect, background: model.style ?
+          `linear-gradient(${model.style.top}, ${model.style.bottom})` : undefined }}
         ref={mount}
       ></div>
-      <div className="stage-hud">
-        <span className="hud-dot" />
-        Perspective
-      </div>
       <canvas className="axis" ref={axis} width="70" height="58" />
       {scale && (
         <div className="ruler" style={{ width: scale.width }}>
           <span>{scale.label}</span>
         </div>
       )}
-      <div className="view-tools">
-        {[
-          [Rotate3D, "Orbit", "orbit"],
-          [Hand, "Pan", "pan"],
-          [ZoomIn, "Zoom in", 1],
-          [ZoomOut, "Zoom out", -1],
-          [Scan, "Fit structure", 0],
-        ].map(([Icon, label, act]) => (
-          <button
-            type="button"
-            key={label}
-            title={label}
-            aria-label={label}
-            className={mode === act ? "chosen" : ""}
-            onClick={() =>
-              typeof act === "string"
-                ? setMode(act)
-                : act
-                  ? actions.current?.zoom(act)
-                  : actions.current?.reset()
-            }
-          >
-            <Icon size={16} />
-          </button>
-        ))}
+      <div className="view-tools" role="group" aria-label="View controls">
+        <button type="button" title="Orbit (O)" aria-label="Orbit" aria-pressed={mode === "orbit"}
+          onClick={() => setMode("orbit")}><Rotate3D size={19} /></button>
+        <button type="button" title="Pan (P)" aria-label="Pan" aria-pressed={mode === "pan"}
+          onClick={() => setMode("pan")}><Hand size={17} /></button>
+        <i />
+        <button type="button" title="Zoom out (−)" aria-label="Zoom out"
+          onClick={() => actions.current?.zoom(-1)}><Minus size={16} /></button>
+        <output aria-label="Zoom">{scale?.zoom || 100}%</output>
+        <button type="button" title="Zoom in (+)" aria-label="Zoom in"
+          onClick={() => actions.current?.zoom(1)}><Plus size={16} /></button>
+        <i />
+        <button type="button" title="Fit structure (0)" aria-label="Fit structure"
+          onClick={() => actions.current?.reset()}><Scan size={18} /></button>
+        <Popover.Root>
+          <Popover.Trigger>
+            <button type="button" title="View controls" aria-label="View controls"><CircleHelp size={17} /></button>
+          </Popover.Trigger>
+          <Popover.Content className="tool-help" side="top" sideOffset={12} align="end">
+            <h3>View controls</h3>
+            <dl>
+              <dt>Orbit</dt><dd>Drag · O</dd>
+              <dt>Pan</dt><dd>Right drag · P</dd>
+              <dt>Roll</dt><dd>Shift + drag</dd>
+              <dt>Zoom</dt><dd>Scroll · + / −</dd>
+              <dt>Center on atom</dt><dd>Double-click</dd>
+              <dt>Fit structure</dt><dd>0</dd>
+            </dl>
+          </Popover.Content>
+        </Popover.Root>
       </div>
     </div>
   );

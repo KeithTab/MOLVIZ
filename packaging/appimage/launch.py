@@ -11,9 +11,16 @@ def main():
     package = image / "usr/lib/python3.12/site-packages/molviz"
     gui = image / "gui"
     args = sys.argv[1:]
-    if args == ["--version"]:
+    standalone = (image / "blender/blender").is_file()
+    if args in (["--version"], ["--runtime-info"]):
         version = json.loads((package / "desktop/tauri.conf.json").read_bytes())["version"]
-        print(f"MOLVIZ Studio {version}")
+        if args == ["--version"]:
+            print(f"MOLVIZ Studio{'' if standalone else ' Lite'} {version}")
+            return
+        from molviz.cli import blender_bin
+        from molviz.geometry import backend_name
+        print(json.dumps(dict(version=version, edition="standalone" if standalone else "lite",
+                              geometry=backend_name(), default_blender=blender_bin()), indent=2))
         return
 
     env = os.environ.copy()
@@ -25,6 +32,7 @@ def main():
         PYTHONNOUSERSITE="1",
         PYTHONDONTWRITEBYTECODE="1",
         MOLVIZ_PYTHON=sys.executable,
+        MOLVIZ_MAP_SITE=str(image / "map"),
         GIO_MODULE_DIR=str(gui / "gio"),
         GSETTINGS_SCHEMA_DIR=str(gui / "share/glib-2.0/schemas"),
         XDG_DATA_DIRS=str(gui / "share") + ":" + (env.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"),
@@ -43,7 +51,7 @@ def main():
         os.chdir(package)
         command = ["-m", "molviz.desktop.native"]
     else:
-        sys.exit("Usage: MOLVIZ-Studio.AppImage [--version | --cli COMMAND ... | --verify-desktop DIRECTORY]")
+        sys.exit("Usage: MOLVIZ-Studio.AppImage [--version | --runtime-info | --cli COMMAND ... | --verify-desktop DIRECTORY]")
     os.execve(sys.executable, [sys.executable, "-I", "-B", *command], env)
 
 

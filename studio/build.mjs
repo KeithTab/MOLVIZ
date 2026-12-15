@@ -18,7 +18,7 @@ const result = await build({
   format: "iife",
   target: "safari16",
   jsx: "automatic",
-  loader: { ".woff2": "file", ".woff": "file" },
+  loader: { ".woff2": "file", ".woff": "file", ".svg": "dataurl" },
   assetNames: "fonts/[name]",
   legalComments: "eof",
   metafile: true,

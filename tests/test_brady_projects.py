@@ -4,7 +4,7 @@ import pytest
 
 from config import ROOT, Recipe, adapt_to_structure, resolved
 from data import load_recipe_structure, load_structure, sub
-from project_geometry import project_parts
+from geometry.projects import project_parts
 
 
 def prepare(key, path, **selection):

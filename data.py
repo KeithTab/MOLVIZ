@@ -4,39 +4,21 @@ import math
 import re
 from collections import defaultdict
 from dataclasses import dataclass, replace
-from itertools import groupby
 from pathlib import Path
 
-
-def add(a, b):
-    return tuple(x + y for x, y in zip(a, b))
-
-
-def sub(a, b):
-    return tuple(x - y for x, y in zip(a, b))
-
-
-def scale(v, n):
-    return tuple(x * n for x in v)
-
-
-def dot(a, b):
-    return sum(x * y for x, y in zip(a, b))
-
-
-def cross(a, b):
-    return (
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
+if __package__:
+    from .geometry import (
+        add, backbone_mesh, catmull_rom, contour_cells, contour_map, cross, dot,
+        helix_runs, scale, sub, sweep, unit,
+    )
+else:
+    from geometry import (
+        add, backbone_mesh, catmull_rom, contour_cells, contour_map, cross, dot,
+        helix_runs, scale, sub, sweep, unit,
     )
 
 
-def unit(v):
-    length = math.sqrt(dot(v, v))
-    if length < 1e-9:
-        raise ValueError("Degenerate backbone tangent; inspect coincident coordinates")
-    return scale(v, 1 / length)
+VDW = {"C": 1.7, "N": 1.55, "O": 1.52, "S": 1.8, "H": 1.2, "FE": 1.8, "P": 1.8}
 
 
 @dataclass(frozen=True)
@@ -377,141 +359,31 @@ def load_recipe_structure(path, recipe):
     return structure
 
 
-def helix_runs(points, cutoff):
-    """Inclusive runs inferred from consecutive short i to i+3 CA distances."""
-    hits = [
-        i
-        for i in range(len(points) - 3)
-        if math.dist(points[i], points[i + 3]) < cutoff
-    ]
-    runs = []
-    for _, group in groupby(enumerate(hits), key=lambda pair: pair[1] - pair[0]):
-        span = [idx for _, idx in group]
-        if len(span) >= 3:
-            start, end = span[0], span[-1] + 3
-            if runs and start <= runs[-1][1]:
-                runs[-1] = runs[-1][0], end
-            else:
-                runs.append((start, end))
-    return runs
+def _map_reader():
+    """Prefer Studio's locked reader even if a separate Blender ships another version."""
+    import os
+    import sys
 
-
-def catmull_rom(points, subdiv):
-    out = []
-    for i in range(len(points) - 1):
-        p, a, b, q = (
-            points[max(0, min(len(points) - 1, j))] for j in (i - 1, i, i + 1, i + 2)
-        )
-        for j in range(subdiv):
-            t = j / subdiv
-            out.append(
-                tuple(
-                    0.5
-                    * (
-                        2 * y
-                        + (-x + z) * t
-                        + (2 * x - 5 * y + 4 * z - w) * t * t
-                        + (-x + 3 * y - 3 * z + w) * t**3
-                    )
-                    for x, y, z, w in zip(p, a, b, q)
-                )
-            )
-    return out + [points[-1]]
-
-
-def sweep(points, profiles):
-    """Parallel transport with discrete minimal rotation between adjacent tangents."""
-    verts, faces = [], []
-    sides = len(profiles[0])
-    old = None
-    for i, (point, profile) in enumerate(zip(points, profiles)):
-        tangent = unit(sub(points[min(i + 1, len(points) - 1)], points[max(0, i - 1)]))
-        if old is None:
-            axis = min(
-                ((1, 0, 0), (0, 1, 0), (0, 0, 1)), key=lambda v: abs(dot(v, tangent))
-            )
-            u = unit(cross(tangent, axis))
-        else:
-            k = cross(old, tangent)
-            d = dot(old, tangent)
-            if d > -0.99999:
-                u = add(add(u, cross(k, u)), scale(cross(k, cross(k, u)), 1 / (1 + d)))
-            u = unit(sub(u, scale(tangent, dot(u, tangent))))
-        old = tangent
-        v = cross(tangent, u)
-        verts.extend(add(point, add(scale(u, x), scale(v, y))) for x, y in profile)
-        if i:
-            base = i * sides
-            for j in range(sides):
-                h = (j + 1) % sides
-                faces.append((base - sides + j, base - sides + h, base + h, base + j))
-    faces.extend(
-        [tuple(reversed(range(sides))), tuple(range(len(verts) - sides, len(verts)))]
-    )
-    return verts, faces
-
-
-def backbone_mesh(atoms, spec, palette_size, chain_index, sides=12):
-    """Sweep one continuous backbone with one material index per ring."""
-    runs = helix_runs(atoms, spec["cutoff"])
-    helix = {i for a, b in runs for i in range(a, b + 1)}
-    subdiv = spec["subdiv"]
-    path = catmull_rom(atoms, subdiv)
-    profiles, colors = [], []
-    for k in range(len(path)):
-        i = min(len(atoms) - 1, (k + subdiv // 2) // subdiv)
-        wide = spec["style"] == "ribbon" or i in helix
-        radius = spec["loop_radius"]
-        w, h = (
-            (spec["width"] / 2, spec["thickness"] / 2)
-            if wide
-            else (radius, radius)
-        )
-        exp = 0.52 if wide else 1
-        profile = []
-        for j in range(sides):
-            x, y = math.cos(math.tau * j / sides), math.sin(
-                math.tau * j / sides
-            )
-            profile.append(
-                (
-                    w * math.copysign(abs(x) ** exp, x),
-                    h * math.copysign(abs(y) ** exp, y),
-                )
-            )
-        profiles.append(profile)
-        scheme = spec["color"]["scheme"]
-        index = {
-            "chain": chain_index,
-            "uniform": 0,
-            "sequence": i * palette_size // len(atoms),
-            "secondary": int(i in helix),
-        }[scheme]
-        colors.append(index % palette_size)
-    verts, faces = sweep(path, profiles)
-    return verts, faces, colors
-
-
-def load_map(path, spec):
-    """Contour an orthogonal MRC grid in its deposited physical coordinate system."""
+    site = os.environ.get("MOLVIZ_MAP_SITE")
+    if site:
+        sys.path.insert(0, site)
     try:
         import mrcfile
     except ModuleNotFoundError as exc:
         if exc.name != "mrcfile":
             raise
-        import os
-        import sys
-
-        site = os.environ.get("MOLVIZ_MAP_SITE")
-        if not site:
-            raise ValueError("Install the Blender map reader with bash setup.sh.") from exc
-        sys.path.append(site)
-        try:
-            import mrcfile
-        finally:
-            sys.path.pop()
+        raise ValueError("Install the Blender map reader with bash setup.sh.") from exc
+    finally:
+        if site:
+            sys.path.remove(site)
     if mrcfile.__version__ != "1.4.3":
         raise ValueError("Install mrcfile 1.4.3 using the Blender map lock.")
+    return mrcfile
+
+
+def load_map(path, spec):
+    """Contour an orthogonal MRC grid in its deposited physical coordinate system."""
+    mrcfile = _map_reader()
     level = spec["isovalue"]
     stride = spec["stride"]
     with mrcfile.mmap(str(path), mode="r") as handle:
@@ -546,87 +418,7 @@ def load_map(path, spec):
             raise ValueError(
                 f"Choose an isovalue strictly inside the finite sampled data range [{low}, {high}]."
             )
-        inside = grid >= level
-        corners = (
-            (0, 0, 0),
-            (0, 0, 1),
-            (0, 1, 0),
-            (0, 1, 1),
-            (1, 0, 0),
-            (1, 0, 1),
-            (1, 1, 0),
-            (1, 1, 1),
-        )
-        # Compare each cell's corners with its first corner, then visit only crossing cells.
-        mask = inside[:-1, :-1, :-1].copy()
-        mask.fill(False)
-        for z, y, x in corners[1:]:
-            mask |= (
-                inside[
-                    z : z + grid.shape[0] - 1,
-                    y : y + grid.shape[1] - 1,
-                    x : x + grid.shape[2] - 1,
-                ]
-                != inside[:-1, :-1, :-1]
-            )
-        if int(mask.sum()) > 1_000_000:
-            raise ValueError(
-                "The contour exceeds the mesh budget. Increase data.stride or change the isovalue."
-            )
-        verts, faces, edges = [], [], {}
-        tetrahedra = (
-            (0, 1, 3, 7),
-            (0, 3, 2, 7),
-            (0, 2, 6, 7),
-            (0, 6, 4, 7),
-            (0, 4, 5, 7),
-            (0, 5, 1, 7),
-        )
-        for cell in zip(*mask.nonzero()):
-            indices = [
-                tuple(int(a + b) for a, b in zip(cell, delta)) for delta in corners
-            ]
-            values = [float(grid[idx]) for idx in indices]
-            coords = []
-            for idx in indices:
-                xyz = origin.copy()
-                for storage_axis, n in enumerate(reversed(idx)):
-                    axis = order[storage_axis]
-                    xyz[axis] += n * stride * space[axis]
-                coords.append(tuple(xyz))
-
-            def vertex(i, j):
-                key = tuple(sorted((indices[i], indices[j])))
-                if values[i] == level:
-                    key = (indices[i], indices[i])
-                elif values[j] == level:
-                    key = (indices[j], indices[j])
-                if key not in edges:
-                    factor = (level - values[i]) / (values[j] - values[i])
-                    edges[key] = len(verts)
-                    verts.append(
-                        add(coords[i], scale(sub(coords[j], coords[i]), factor))
-                    )
-                return edges[key]
-
-            for tet in tetrahedra:
-                upper = [i for i in tet if values[i] >= level]
-                lower = [i for i in tet if values[i] < level]
-                if not upper or not lower:
-                    continue
-                if len(upper) == 2:
-                    a, b = upper
-                    c, d = lower
-                    poly = [vertex(a, c), vertex(a, d), vertex(b, d), vertex(b, c)]
-                else:
-                    one, three = (upper, lower) if len(upper) == 1 else (lower, upper)
-                    poly = [vertex(one[0], j) for j in three]
-                outward = sub(coords[lower[0]], coords[upper[0]])
-                for j in range(1, len(poly) - 1):
-                    a, b, c = poly[0], poly[j], poly[j + 1]
-                    n = cross(sub(verts[b], verts[a]), sub(verts[c], verts[a]))
-                    if dot(n, n) > 1e-20:
-                        faces.append((a, b, c) if dot(n, outward) > 0 else (a, c, b))
+        verts, faces = contour_map(grid, level, origin, space, order, stride)
         if not faces:
             raise ValueError(
                 "This contour has no non-degenerate triangles. Adjust the level."

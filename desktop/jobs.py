@@ -22,6 +22,7 @@ TITLES = {
 }
 SUITES = {
     "briefs_v1": "Recipe regression",
+    "composition_v2": "Composition regression",
     "first_pass": "First-pass review",
     "agent_briefs": "Bilingual retrieval",
 }
@@ -106,15 +107,30 @@ def prepare(workspace, workflow, fields):
             args.append("--preview")
     elif workflow == "agent":
         brief = fields["brief"].strip()
-        if not brief:
-            raise ValueError("Enter a figure brief.")
-        title = brief.splitlines()[0][:75]
+        reference = fields.get("reference")
+        if not brief and not reference:
+            raise ValueError("Enter a figure brief or choose a reference image.")
+        title = brief.splitlines()[0][:75] if brief else "Style from " + Path(reference).name
         args += ["--brief", brief, "--max-rounds", str(fields["rounds"])]
         optional(args, "--pdb", fields.get("input"))
         optional(args, "--source", fields.get("source"))
         models = fields[
             "models"
         ]  # An empty role configuration explicitly selects local rules.
+        if fields.get("compose") or reference:
+            args.append("--compose")
+        if reference:
+            from molviz.agent.reference import analyze
+
+            fingerprint = analyze(reference).profile["sha256"]
+            if fields.get("fingerprint") and fields["fingerprint"] != fingerprint:
+                raise ValueError("Select the reference image again. Its contents changed.")
+            args.extend(["--reference", str(Path(reference).resolve()), "--reference-sha256",
+                         fingerprint, "--strength", str(fields.get("strength", 1))])
+        if fields.get("send_reference"):
+            if not reference or not models.get("planner") or not fields.get("fingerprint"):
+                raise ValueError("Choose a reference and a planner before sharing a thumbnail.")
+            args.append("--send-reference")
     elif workflow == "mine":
         from molviz.mining.text import method_source
 

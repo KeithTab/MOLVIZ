@@ -1,6 +1,7 @@
 """Linux workbench regressions for presets, preferences and job snapshots."""
 
 import json
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -8,7 +9,7 @@ import pytest
 from molviz.cli import ROOT
 from molviz.config import Recipe
 from molviz.desktop.jobs import prepare
-from molviz.desktop.workbench import EMPTY_MODELS, Workbench
+from molviz.desktop.workbench import EMPTY_MODELS, Workbench, original_input
 
 
 def test_project_styles_apply_to_the_current_structure(tmp_path):
@@ -34,6 +35,20 @@ def test_native_recipe_roundtrip(tmp_path):
     assert service.recipe(path=str(path)) == recipe
 
 
+def test_recipe_history_resolves_only_the_verified_local_input(tmp_path):
+    source = tmp_path / "user-input.cif"
+    source.write_bytes(b"selected structure")
+    provenance = dict(input_file=source.name, input_sha256=sha256(source.read_bytes()).hexdigest())
+    record = dict(arguments=["render", "--pdb", str(source)])
+    cache = tmp_path / "cache"
+    assert original_input(record, provenance, cache) == str(source)
+    source.write_bytes(b"other structure")
+    assert original_input(record, provenance, cache) is None
+    cache.mkdir()
+    (cache / source.name).write_bytes(b"selected structure")
+    assert original_input(record, provenance, cache) == str(cache / source.name)
+
+
 def test_role_snapshot_and_suite_flags(tmp_path):
     roles = {"planner": {"provider": "deepseek", "model": "planner"}, "critic": None}
     job = prepare(tmp_path, "agent", dict(brief="高亮 1MBO", rounds=2, models=roles))
@@ -51,7 +66,7 @@ def test_role_snapshot_and_suite_flags(tmp_path):
             dict(brief="test", rounds=1, models={"critic": {"model": ""}}),
         )
     assert list(failed.iterdir()) == []
-    for suite in ("briefs_v1", "agent_briefs"):
+    for suite in ("briefs_v1", "composition_v2", "agent_briefs"):
         job = prepare(tmp_path, "eval", {"suite": suite, "reviews": "ignored"})
         assert job.record["arguments"][:3] == ["eval", "--suite", suite]
         assert "--reviews" not in job.record["arguments"]

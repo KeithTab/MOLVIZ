@@ -31,7 +31,15 @@ def preset_groups():
 
 
 def check(value, rule, path):
+    if "$ref" in rule:
+        return check(value, SCHEMA["$defs"][rule["$ref"].split("/")[-1]], path)
     if "oneOf" in rule:
+        # Disjoint tagged variants have one useful error path, even in large graphs.
+        for tag in ("op", "kind"):
+            if isinstance(value, dict) and tag in value:
+                for branch in rule["oneOf"]:
+                    if branch.get("properties", {}).get(tag, {}).get("enum") == [value[tag]]:
+                        return check(value, branch, path)
         errors = []
         for branch in rule["oneOf"]:
             try:
@@ -115,6 +123,18 @@ class Recipe(dict):
 
     def validate(self):
         check(self, SCHEMA, "recipe")
+        allowed = self["constraints"]["allowed_objects"]
+        if self["meta"]["version"] == 2:
+            if "design" not in self:
+                raise ValueError("Recipe v2 requires a design.")
+            if __package__:
+                from .composition.contract import validate_design
+            else:
+                from composition.contract import validate_design
+            validate_design(self)
+        elif ("design" in self or "molecular_layer" in allowed or len(allowed) > 6
+              or self["provenance"]["license"] != "CC0-1.0"):
+            raise ValueError("Use recipe v2 for designs and molecular layers.")
         if self["data"]["source"] == "map":
             if (
                 self["represent"]["style"] != "density"
@@ -215,20 +235,20 @@ def _resolve_residue_label(item, structure):
 def adapt_to_structure(recipe, structure):
     """Resolve optional preset subjects after model, chain and altloc selection."""
     project = recipe["represent"].get("project")
+    notes = []
     if project == "deposited_ensemble" and structure.conformers == {}:
-        return recipe, ["No compatible alternate models in this selection. Showing the deposited reference alone."]
+        notes.append("No compatible alternate models in this selection. Showing the deposited reference alone.")
     if project == "dna_rails" and not any(a.name in ("C4'", "C4*") and a.resname in ("DA", "DC", "DG", "DT")
                                           and not a.hetero for a in structure.atoms):
-        return recipe, ["No deposited DNA sugars in this selection. Showing the protein alone."]
+        notes.append("No deposited DNA sugars in this selection. Showing the protein alone.")
     if project == "schematic_bilayer":
-        return recipe, ["Illustrative lipid patch below the protein. Membrane placement is schematic."]
+        notes.append("Illustrative lipid patch below the protein. Membrane placement is schematic.")
     ligand = recipe["represent"]["ligand"]
     auto_label = any(a["type"] == "residue_label" for a in recipe["annotate"])
     if not ligand and not auto_label:
-        return recipe, []
+        return recipe, notes
     effective = Recipe(deepcopy(recipe))
     rep, cam = effective["represent"], effective["camera"]
-    notes = []
     if ligand == "*":
         atom = structure.primary_ligand()
         if atom:

@@ -16,7 +16,8 @@
         },
         "version": {
           "enum": [
-            1
+            1,
+            2
           ]
         },
         "tags": {
@@ -1282,11 +1283,12 @@
               "selection_detail",
               "model_trace",
               "schematic_lipid",
-              "dna_detail"
+              "dna_detail",
+              "molecular_layer"
             ]
           },
           "minItems": 1,
-          "maxItems": 6,
+          "maxItems": 12,
           "uniqueItems": true
         }
       },
@@ -1311,7 +1313,8 @@
         },
         "license": {
           "enum": [
-            "CC0-1.0"
+            "CC0-1.0",
+            "Unspecified"
           ]
         },
         "confidence": {
@@ -1343,6 +1346,60 @@
         "verified"
       ],
       "additionalProperties": false
+    },
+    "design": {
+      "type": "object",
+      "properties": {
+        "materials": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/material"
+          },
+          "minItems": 0,
+          "maxItems": 12
+        },
+        "bindings": {
+          "type": "object",
+          "properties": {
+            "subject": {
+              "$ref": "#/$defs/identifier"
+            },
+            "ligand": {
+              "$ref": "#/$defs/identifier"
+            },
+            "details": {
+              "$ref": "#/$defs/identifier"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/layer"
+          },
+          "minItems": 0,
+          "maxItems": 6
+        },
+        "key_angle": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "key_tint": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "reference": {
+          "$ref": "#/$defs/reference"
+        }
+      },
+      "required": [
+        "materials",
+        "bindings",
+        "layers"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -1358,5 +1415,709 @@
     "constraints",
     "provenance"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "fraction": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "hexColor": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "selection": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "enum": [
+            "protein",
+            "backbone",
+            "site",
+            "ligand"
+          ]
+        },
+        "chain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "start": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "end": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 25
+        }
+      },
+      "required": [
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "material": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/identifier"
+                  },
+                  "op": {
+                    "enum": [
+                      "source"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "op"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/identifier"
+                  },
+                  "op": {
+                    "enum": [
+                      "color"
+                    ]
+                  },
+                  "color": {
+                    "$ref": "#/$defs/hexColor"
+                  }
+                },
+                "required": [
+                  "id",
+                  "op",
+                  "color"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/identifier"
+                  },
+                  "op": {
+                    "enum": [
+                      "facing"
+                    ]
+                  },
+                  "blend": {
+                    "$ref": "#/$defs/fraction"
+                  }
+                },
+                "required": [
+                  "id",
+                  "op",
+                  "blend"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/identifier"
+                  },
+                  "op": {
+                    "enum": [
+                      "noise"
+                    ]
+                  },
+                  "scale": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 150
+                  },
+                  "detail": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 8
+                  }
+                },
+                "required": [
+                  "id",
+                  "op",
+                  "scale",
+                  "detail"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/identifier"
+                  },
+                  "op": {
+                    "enum": [
+                      "ramp"
+                    ]
+                  },
+                  "factor": {
+                    "$ref": "#/$defs/identifier"
+                  },
+                  "low": {
+                    "$ref": "#/$defs/hexColor"
+                  },
+                  "high": {
+                    "$ref": "#/$defs/hexColor"
+                  }
+                },
+                "required": [
+                  "id",
+                  "op",
+                  "factor",
+                  "low",
+                  "high"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/identifier"
+                  },
+                  "op": {
+                    "enum": [
+                      "mix"
+                    ]
+                  },
+                  "factor": {
+                    "$ref": "#/$defs/identifier"
+                  },
+                  "a": {
+                    "$ref": "#/$defs/identifier"
+                  },
+                  "b": {
+                    "$ref": "#/$defs/identifier"
+                  }
+                },
+                "required": [
+                  "id",
+                  "op",
+                  "factor",
+                  "a",
+                  "b"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/identifier"
+                  },
+                  "op": {
+                    "enum": [
+                      "principled"
+                    ]
+                  },
+                  "color": {
+                    "$ref": "#/$defs/identifier"
+                  },
+                  "roughness": {
+                    "$ref": "#/$defs/fraction"
+                  },
+                  "metallic": {
+                    "$ref": "#/$defs/fraction"
+                  },
+                  "coat": {
+                    "$ref": "#/$defs/fraction"
+                  },
+                  "opacity": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "op",
+                  "color",
+                  "roughness",
+                  "metallic",
+                  "coat",
+                  "opacity"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/identifier"
+                  },
+                  "op": {
+                    "enum": [
+                      "emission"
+                    ]
+                  },
+                  "color": {
+                    "$ref": "#/$defs/identifier"
+                  },
+                  "strength": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 5
+                  }
+                },
+                "required": [
+                  "id",
+                  "op",
+                  "color",
+                  "strength"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/identifier"
+                  },
+                  "op": {
+                    "enum": [
+                      "mix_shader"
+                    ]
+                  },
+                  "factor": {
+                    "$ref": "#/$defs/identifier"
+                  },
+                  "a": {
+                    "$ref": "#/$defs/identifier"
+                  },
+                  "b": {
+                    "$ref": "#/$defs/identifier"
+                  }
+                },
+                "required": [
+                  "id",
+                  "op",
+                  "factor",
+                  "a",
+                  "b"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 18
+        },
+        "output": {
+          "$ref": "#/$defs/identifier"
+        }
+      },
+      "required": [
+        "id",
+        "nodes",
+        "output"
+      ],
+      "additionalProperties": false
+    },
+    "layer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "kind": {
+              "enum": [
+                "trace"
+              ]
+            },
+            "selection": {
+              "$ref": "#/$defs/selection"
+            },
+            "material": {
+              "$ref": "#/$defs/identifier"
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 2
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "selection",
+            "material",
+            "radius"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "kind": {
+              "enum": [
+                "ribbon"
+              ]
+            },
+            "selection": {
+              "$ref": "#/$defs/selection"
+            },
+            "material": {
+              "$ref": "#/$defs/identifier"
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0.4,
+              "maximum": 6
+            },
+            "thickness": {
+              "type": "number",
+              "minimum": 0.15,
+              "maximum": 2
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "selection",
+            "material",
+            "width",
+            "thickness"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "kind": {
+              "enum": [
+                "atoms"
+              ]
+            },
+            "selection": {
+              "$ref": "#/$defs/selection"
+            },
+            "material": {
+              "$ref": "#/$defs/identifier"
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 0.08,
+              "maximum": 1.5
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "selection",
+            "material",
+            "scale"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "kind": {
+              "enum": [
+                "envelope"
+              ]
+            },
+            "selection": {
+              "$ref": "#/$defs/selection"
+            },
+            "material": {
+              "$ref": "#/$defs/identifier"
+            },
+            "spacing": {
+              "type": "number",
+              "minimum": 0.55,
+              "maximum": 2.5
+            },
+            "sigma": {
+              "type": "number",
+              "minimum": 0.6,
+              "maximum": 3
+            },
+            "level": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 2
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "selection",
+            "material",
+            "spacing",
+            "sigma",
+            "level"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "kind": {
+              "enum": [
+                "distances"
+              ]
+            },
+            "selection": {
+              "$ref": "#/$defs/selection"
+            },
+            "material": {
+              "$ref": "#/$defs/identifier"
+            },
+            "cutoff": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0.02,
+              "maximum": 0.22
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "selection",
+            "material",
+            "cutoff",
+            "limit",
+            "radius"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "kind": {
+              "enum": [
+                "profile"
+              ]
+            },
+            "selection": {
+              "$ref": "#/$defs/selection"
+            },
+            "material": {
+              "$ref": "#/$defs/identifier"
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0.4,
+              "maximum": 6
+            },
+            "thickness": {
+              "type": "number",
+              "minimum": 0.15,
+              "maximum": 2
+            },
+            "section": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 24,
+              "items": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                }
+              }
+            },
+            "twist": {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360
+            },
+            "start_scale": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 1.5
+            },
+            "end_scale": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 1.5
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "selection",
+            "material",
+            "width",
+            "thickness",
+            "section",
+            "twist",
+            "start_scale",
+            "end_scale"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "reference": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "palette": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hexColor"
+          },
+          "minItems": 1,
+          "maxItems": 5
+        },
+        "background": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "background_top": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "contrast": {
+          "$ref": "#/$defs/fraction"
+        },
+        "highlight": {
+          "$ref": "#/$defs/fraction"
+        },
+        "coverage": {
+          "$ref": "#/$defs/fraction"
+        },
+        "light_balance": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "strength": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1
+        },
+        "algorithm": {
+          "enum": [
+            "palette_v1"
+          ]
+        }
+      },
+      "required": [
+        "sha256",
+        "palette",
+        "background",
+        "background_top",
+        "contrast",
+        "highlight",
+        "coverage",
+        "light_balance",
+        "strength",
+        "algorithm"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "if": {
+    "properties": {
+      "meta": {
+        "properties": {
+          "version": {
+            "enum": [
+              2
+            ]
+          }
+        }
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "design"
+    ]
+  },
+  "else": {
+    "not": {
+      "required": [
+        "design"
+      ]
+    },
+    "properties": {
+      "constraints": {
+        "properties": {
+          "allowed_objects": {
+            "maxItems": 6,
+            "items": {
+              "not": {
+                "enum": [
+                  "molecular_layer"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "provenance": {
+        "properties": {
+          "license": {
+            "enum": [
+              "CC0-1.0"
+            ]
+          }
+        }
+      }
+    }
+  }
 }

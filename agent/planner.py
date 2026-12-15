@@ -3,7 +3,10 @@
 import copy
 import re
 
-from config import Recipe, PROJECT_IDS, preset_groups
+if __package__.startswith("molviz."):
+    from ..config import Recipe, PROJECT_IDS, preset_groups
+else:
+    from config import Recipe, PROJECT_IDS, preset_groups
 
 # Intent phrases distinguish the shipped shots in either supported brief language.
 INTENTS = {

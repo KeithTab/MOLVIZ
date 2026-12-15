@@ -1,5 +1,6 @@
 """Exercise separate planner and vision protocols with real renders and offline replies."""
 
+import argparse
 import base64
 import io
 import json
@@ -12,6 +13,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from agent.loop import main
+from agent.reference import analyze
 from eval.rubric import WEIGHTS
 
 
@@ -22,35 +24,64 @@ def replay(request, timeout):
         assert isinstance(body["messages"][1]["content"], str)
         answer = {"recipe_id": "hero_v1", "changes": {}}
         response = {"choices": [{"message": {"content": json.dumps(answer)}}]}
+    elif request.full_url == "http://127.0.0.1:1234/v1/chat/completions":
+        blocks = body["messages"][1]["content"]
+        context = json.loads(blocks[0]["text"])
+        assert "templates" not in context and "sha256" not in blocks[0]["text"]
+        assert "design.layers" in context["allowed"]
+        assert base64.b64decode(blocks[1]["image_url"]["url"].split(",")[1]) == analyze(REFERENCE).thumbnail
+        answer = {"changes": {
+            "design.key_angle": 12,
+            "design.layers": [{
+                "kind": "profile", "id": "custom", "material": "reference_finish",
+                "selection": {"scope": "protein", "start": 8, "end": 20},
+                "section": [[1, 0], [0, 1], [-1, 0], [0, -1]],
+                "width": 3.8, "thickness": .9, "start_scale": .6, "end_scale": 1, "twist": -90,
+            }],
+        }}
+        response = {"choices": [{"message": {"content": json.dumps(answer)}}]}
     else:
         assert request.full_url == "https://api.anthropic.com/v1/messages"
         assert request.get_header("X-api-key") == "critic-fixture"
         blocks = body["messages"][0]["content"]
         picture = base64.b64decode(blocks[0]["source"]["data"])
         assert picture.startswith(b"\x89PNG\r\n\x1a\n")
-        settings = json.loads(blocks[1]["text"])["recipe"]["stage"]
-        rating = 2 if settings["key_energy"] == 30 else 4
+        recipe = json.loads(blocks[1]["text"])["recipe"]
+        if "design" in recipe:
+            assert "sha256" not in blocks[1]["text"] and "id" not in recipe["data"]
+            assert recipe["design"]["layers"][0]["id"] == "custom"
+            assert picture != analyze(REFERENCE).thumbnail
+            rating = 2 if recipe["design"]["key_angle"] == 12 else 4
+            changes = {"design.key_angle": 24}
+        else:
+            rating = 2 if recipe["stage"]["key_energy"] == 30 else 4
+            changes = {"stage.key_energy": 35}
         answer = {
             "dimensions": {
                 key: {"score": rating, "reason": "Scripted interface fixture"}
                 for key in WEIGHTS
             },
-            "changes": {"stage.key_energy": 35} if rating < 4 else {},
+            "changes": changes if rating < 4 else {},
         }
         response = {"content": [{"type": "text", "text": json.dumps(answer)}]}
     return io.BytesIO(json.dumps(response).encode())
 
 
-if __name__ == "__main__":
-    out = ROOT / "out/model-contract"
+REFERENCE = ROOT / "eval/golden/figure_chains_v1.png"
+
+
+def exercise(out, free):
     out.mkdir(parents=True, exist_ok=True)
     batch = Path(tempfile.mkdtemp(prefix="split-", dir=out))
     config = batch / "models.json"
     models = {
-        "planner": {"provider": "deepseek", "model": "planner-fixture"},
+        "planner": {"provider": "compatible" if free else "deepseek", "model": "planner-fixture"},
         "critic": {"provider": "anthropic", "model": "vision-fixture"},
     }
-    config.write_text(json.dumps(models))
+    settings = json.loads(json.dumps(models))
+    if free:
+        settings["planner"]["endpoint"] = "http://127.0.0.1:1234/v1"
+    config.write_text(json.dumps(settings))
     argv = [
         "agent",
         "--brief",
@@ -60,6 +91,8 @@ if __name__ == "__main__":
         "--out",
         str(batch),
     ]
+    if free:
+        argv.extend(["--reference", str(REFERENCE), "--send-reference"])
     with (
         patch("sys.argv", argv),
         patch.dict(
@@ -76,6 +109,18 @@ if __name__ == "__main__":
     assert transport.call_count == 3
     assert result["models"] == models
     assert (result["best_round"], result["score"]) == (2, 4)
+    if free:
+        recipe = json.loads(next(batch.glob("run-*/final/recipe.json")).read_bytes())
+        assert recipe["design"]["key_angle"] == 24
+        assert recipe["design"]["reference"]["sha256"] == analyze(REFERENCE).profile["sha256"]
     print(
-        "[MOLVIZ] Split planner and critic passed with scripted replies, two real previews and a final export."
+        f"[MOLVIZ] {result['mode']} passed with scripted replies, two real previews and a final export."
     )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=ROOT / "out/model-contract")
+    root = parser.parse_args().out
+    for free in (False, True):
+        exercise(root, free)
