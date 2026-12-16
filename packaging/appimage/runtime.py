@@ -188,7 +188,10 @@ def bundle_gui(app, site, *, standalone):
     tree("/usr/share/icons/Adwaita", gui / "share/icons/Adwaita")
     copy("/usr/share/icons/hicolor/index.theme", gui / "share/icons/hicolor/index.theme")
     extension = next((site / "pytauri_wheel").glob("ext_mod*.so"))
-    binaries = [extension, *(webkit / WK).glob("*Process"),
+    bwrap = Path("/usr/bin/bwrap")
+    if not bwrap.is_file() or bwrap.stat().st_mode & 0o6000:
+        raise RuntimeError("Install an unprivileged bubblewrap package before building AI Studio.")
+    binaries = [extension, bwrap, *(webkit / WK).glob("*Process"),
                 *(webkit / WK / "injected-bundle").glob("*.so"), *(system / "gio/modules").glob("*.so")]
     indicator = webkit / "libayatana-appindicator3.so.1"
     if not indicator.exists():
@@ -224,6 +227,8 @@ def bundle_gui(app, site, *, standalone):
     relocate(gui, helper_dir, library=libs / "libwebkit2gtk-4.1.so.0")
     tools = site / "molviz/.tools"
     tools.mkdir()
+    copy(bwrap, tools / "bwrap")
+    copy("/usr/share/doc/bubblewrap/copyright", app / "usr/share/doc/bubblewrap/copyright")
     (tools / "wk").symlink_to(os.path.relpath(libs / WK, tools))
 
     # Include the distribution notices of the system libraries used by the image.

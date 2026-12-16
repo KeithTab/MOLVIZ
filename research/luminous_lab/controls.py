@@ -10,15 +10,16 @@ import numpy as np
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-from annotate import apply_annotations
-from config import Recipe, adapt_to_structure, resolved
-from data import load_structure
-from eval.compare import pixels
-from eval.validators import validate_scene
-from render import configure, run_background
-from represent import build_structure
-from stage import build_stage
+sys.path.insert(0, str(ROOT / "src"))
+from molviz.paths import STRUCTURES
+from molviz.rendering.annotations import apply_annotations
+from molviz.local_studio.compiler import Recipe, adapt_to_structure, resolved
+from molviz.structures import load_structure
+from molviz.evaluation.compare import pixels
+from molviz.evaluation.validators import validate_scene
+from molviz.rendering.renderer import configure, run_background
+from molviz.rendering.representations import build_structure
+from molviz.rendering.camera import build_stage
 
 
 def compile_scene(key, change=None):
@@ -26,7 +27,7 @@ def compile_scene(key, change=None):
     if change:
         change(r)
     r["render"]["resolution"] = [round(x * 0.225) for x in r["render"]["resolution"]]
-    s = load_structure(ROOT / "assets" / (r["data"]["id"] + ".pdb"), r["data"])
+    s = load_structure(STRUCTURES / (r["data"]["id"] + ".pdb"), r["data"])
     r, _ = adapt_to_structure(r, s)
     configure(r)
     objects = build_structure(s, r)

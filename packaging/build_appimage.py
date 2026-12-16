@@ -13,6 +13,7 @@ import tempfile
 import tomllib
 
 from build_bundle import ROOT, sources
+from releases import publish
 from build_native import build_native
 from appimage.runtime import bundle_blender, bundle_gui, bundle_map_reader, bundle_python, copy
 
@@ -74,16 +75,17 @@ def verify_interpreter(python, site, *, desktop):
     """Check the compiled extension and the runtime imports before compression."""
     check = """
 import sys
-sys.path.insert(0, sys.argv[1])
-from geometry import backend_name, envelope
+sys.path.append(sys.argv[1])
+from molviz.geometry import backend_name, envelope
 assert backend_name() == "native" and envelope([(0., 0., 0.)], 1., 1., .55)[1]
 import numpy
+assert numpy.arange(4).sum() == 6
 """
     if desktop:
         check += "from PIL import Image, ImageOps, _webp\n"
     else:
         check += "import mrcfile\nassert mrcfile.__version__ == '1.4.3'\n"
-    subprocess.run([python, "-I", "-B", "-c", check, site / "molviz"],
+    subprocess.run([python, "-I", "-B", "-c", check, site],
                    env=dict(os.environ, MOLVIZ_GEOMETRY="native"), check=True)
 
 
@@ -121,7 +123,7 @@ def build(variant):
     if sys.platform != "linux" or platform.machine() != "x86_64" or sys.version_info[:2] != (3, 12):
         raise SystemExit("Build with the Linux x86_64 project Python 3.12 interpreter.")
     version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
-    if json.loads((ROOT / "desktop/tauri.conf.json").read_text())["version"] != version:
+    if json.loads((ROOT / "src/molviz/desktop/tauri.conf.json").read_text())["version"] != version:
         raise ValueError("Tauri and Python package versions must match.")
     runtime = fetch_runtime()
     release = ROOT / "dist"
@@ -144,7 +146,7 @@ def build(variant):
             outputs.append(make_image(app, runtime, version, lite=False))
         for artifact in outputs:
             print(f"{artifact.name}  {artifact.stat().st_size / 2**20:.2f} MiB", flush=True)
-            os.replace(artifact, release / artifact.name)
+        publish(release, version, outputs)
 
 
 if __name__ == "__main__":

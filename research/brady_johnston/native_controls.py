@@ -11,8 +11,9 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-from data import load_structure
+sys.path.insert(0, str(ROOT / "src"))
+from molviz.paths import STRUCTURES
+from molviz.structures import load_structure
 
 DIGEST = "a9fbe11028a4f0a4fec689fd2eaead50d8bb2b9fd811a44e1f72511f70ad5868"
 
@@ -85,7 +86,7 @@ def duplex():
 
 def native_width_images(graph, width_socket):
     """Render the original lipid graph at two widths with the same camera and lighting."""
-    from eval.compare import pixels
+    from molviz.evaluation.compare import pixels
 
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -150,7 +151,7 @@ def trajectory():
     models = []
     options = dict(source="pdb", chain="A", altloc="A")
     for model in (1, 2):
-        s = load_structure(ROOT / "assets/1D3Z.pdb", dict(options, model=model))
+        s = load_structure(STRUCTURES / "1D3Z.pdb", dict(options, model=model))
         models.append(np.array([a.xyz for a in s.residues.values()]) + s.center)
     graph = Graph("Frame proof", models[0].tolist())
     collection = bpy.data.collections.new("Frame inputs")
@@ -178,7 +179,7 @@ def trajectory():
 
 def assembly():
     # Reconstruct the peptide assembly from the deposited BIOMT operators.
-    path = ROOT / "assets/5WKD.pdb"
+    path = STRUCTURES / "5WKD.pdb"
     rows = {}
     for line in path.read_text().splitlines():
         match = re.match(r"REMARK 350\s+BIOMT([123])\s+(\d+)\s+(.+)", line)

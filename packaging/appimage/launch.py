@@ -17,7 +17,7 @@ def main():
         if args == ["--version"]:
             print(f"MOLVIZ Studio{'' if standalone else ' Lite'} {version}")
             return
-        from molviz.cli import blender_bin
+        from molviz.rendering.installation import blender_bin
         from molviz.geometry import backend_name
         print(json.dumps(dict(version=version, edition="standalone" if standalone else "lite",
                               geometry=backend_name(), default_blender=blender_bin()), indent=2))
@@ -33,6 +33,7 @@ def main():
         PYTHONDONTWRITEBYTECODE="1",
         MOLVIZ_PYTHON=sys.executable,
         MOLVIZ_MAP_SITE=str(image / "map"),
+        MOLVIZ_AI_LIBS=str(gui / "lib"),
         GIO_MODULE_DIR=str(gui / "gio"),
         GSETTINGS_SCHEMA_DIR=str(gui / "share/glib-2.0/schemas"),
         XDG_DATA_DIRS=str(gui / "share") + ":" + (env.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"),
@@ -46,7 +47,7 @@ def main():
     elif args[:1] == ["--verify-desktop"] and len(args) == 2:
         out = Path(args[1]).resolve()
         os.chdir(package)
-        command = ["-m", "molviz.eval.tauri_smoke", "--out", str(out)]
+        command = ["-m", "molviz.evaluation.tauri_smoke", "--out", str(out)]
     elif not args:
         os.chdir(package)
         command = ["-m", "molviz.desktop.native"]

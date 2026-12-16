@@ -8,8 +8,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-from mining.lesson_metadata import chapters_from_text, html_listing
+sys.path.insert(0, str(ROOT / "src"))
+from molviz.mining.lesson_metadata import chapters_from_text, html_listing
 
 LINKS = [
     "https://www.youtube.com/watch?v=0W27KXKhjqQ&list=PLfj1PQIVob0VAbATkr6uWBi96bHUA1KU8",

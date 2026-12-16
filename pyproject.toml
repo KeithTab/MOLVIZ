@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "molviz"
-version = "0.13.0"
-description = "A deterministic biomolecular scene compiler for Blender"
+version = "1.2.0"
+description = "Linux molecular visualization with a recipe compiler and model-authored Blender scenes"
 classifiers = ["Operating System :: POSIX :: Linux"]
 requires-python = ">=3.12"
 dependencies = []
@@ -13,6 +13,7 @@ dependencies = []
 [project.optional-dependencies]
 eval = ["pytest==9.2.0", "numpy==2.4.3"]
 agent = ["pillow==13.0.0"]
+ai = ["numpy>=1.26", "pillow==13.0.0", "mrcfile==1.4.3"]
 mining = []
 desktop = ["numpy>=1.26", "pillow==13.0.0", "pytauri-wheel==0.8.0; sys_platform == 'linux'", "anyio>=4,<5; sys_platform == 'linux'"]
 
@@ -23,11 +24,25 @@ molviz = "molviz.cli:run"
 molviz-studio = "molviz.desktop.native:run"
 
 [tool.setuptools]
-packages = ["molviz", "molviz.geometry", "molviz.eval", "molviz.agent", "molviz.composition", "molviz.mining", "molviz.desktop"]
-package-dir = {"molviz" = "."}
+package-dir = {"" = "src"}
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["molviz", "molviz.*"]
+namespaces = false
 
 [tool.setuptools.package-data]
-molviz = ["assets/*.pdb", "assets/*.cif", "assets/*.mrc", "eval/*.json", "eval/tauri_smoke.js", "agent/models.example.json", "assets/SOURCES.md", "recipes/*.json", "eval/golden/*.png", "eval/RUBRIC.md", "docs/tutorials/*.md", "desktop/tauri.conf.json", "desktop/capabilities/*.json", "desktop/web/*", "desktop/web/fonts/*"]
+molviz = [
+    "resources/structures/*.pdb", "resources/structures/*.cif", "resources/structures/*.mrc",
+    "resources/structures/SOURCES.md", "resources/schemas/*.json",
+    "resources/presets/*.json", "resources/presets/*/*.json",
+    "resources/templates/*.json", "resources/templates/*.md",
+    "evaluation/*.json", "evaluation/golden/*.png", "evaluation/RUBRIC.md", "evaluation/tauri_smoke.js",
+    "desktop/tauri.conf.json", "desktop/capabilities/*.json",
+    "desktop/web/*", "desktop/web/fonts/*",
+]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = ["src", "."]
+testpaths = ["tests"]

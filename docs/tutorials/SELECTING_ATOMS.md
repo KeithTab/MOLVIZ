@@ -7,4 +7,4 @@
 5. **Verify.** The validator compared the 43 heme atom centers and the set of ligand edges to the source. The image shows the ligand near the left side of the fold.
 6. **Freeze.** pocket_cpk_v1.json records the video method and uses automatic ligand selection. The exported scene manifest records the resolved name and atom serial.
 7. **Reuse.** The journal cover and macro recipes can recolor the selected carbon atoms. The residue callout uses the same ligand selector.
-8. **Deliver.** out/library/pocket_cpk_v1 contains the scene, preview and manifests. The reviewed reference is eval/golden/pocket_cpk_v1.png.
+8. **Deliver.** Run `molviz render --recipe pocket_cpk_v1 --out out/library/pocket_cpk_v1` from the project root. Open the exported `scene.blend` and compare the image with the [reviewed reference](../../src/molviz/evaluation/golden/pocket_cpk_v1.png). Inspect the deposited ligand alongside its protein context.

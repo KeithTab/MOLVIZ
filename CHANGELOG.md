@@ -1,14 +1,60 @@
 # Changelog
 
+## 1.2.0 · AI Studio, reusable designs and a reorganized Linux application
+
+[Download Studio or Lite](https://github.com/KeithTab/MOLVIZ/releases/tag/v1.2.0) · [Desktop guide](docs/guides/DESKTOP.md) · [AI Studio guide](docs/guides/AI_STUDIO.md)
+
+This release brings the changes from the 0.13.1, 1.0 and 1.1 development builds to users upgrading from v0.13.0.
+
+- Choose **Local Studio** to render a preset or a Style lab composition. Choose **AI Studio** for model-authored Blender programs with optional image review, version comparisons, local reuse and recovery.
+- Set DeepSeek reasoning effort per role or per run. Request and time budgets, reference sharing and preview sharing remain separate controls.
+- Download a versioned AppImage directly from the release. Local builds provide stable launchers at `dist/current/MOLVIZ-Studio.AppImage` and `dist/current/MOLVIZ-Studio-Lite.AppImage` and keep earlier builds under `dist/archive/`.
+- The Python code now lives in `src/molviz/`. Local Studio keeps the recipe compiler and Style lab. AI Studio owns its project archive, generation, validation, execution and recovery. Shared model adapters, structure readers, references and geometry have dedicated packages.
+- The 19 presets retain their IDs. Bundled examples and presets support previous CLI paths, and user files take precedence. Project histories, model settings and saved scene formats stay in place.
+- Style lab now binds each draft to the editor’s input file, model, chain and alternate location. A late viewport update can no longer substitute its cached structure. Modified coordinate files prompt a fresh import.
+- The native Tauri host and compiled web assets ship together in the Python package. Developers can build the Linux executables directly from the public checkout.
+- The [documentation index](docs/README.md) links operating guides, the architecture, developer checks and tutorials. The illustrated guides retain their original version labels.
+
+## 1.1.0 · DeepSeek reasoning controls and Blender scene construction (local Linux build)
+
+- Choose **Off**, **Low**, **High** or **Max** for DeepSeek in Model services. Save independent planner and image critic defaults, or override them for one AI Studio run. Existing Flash profiles retain their previous non-thinking behavior.
+- Inspect the model, chosen level, request purpose and reported tokens in the project. The official thinking modes use a streamed response. Studio discards reasoning text and refuses to execute a partial answer. Network failures stop the request without an automatic retry.
+- Build surfaces, atom groups and bonds with local mesh helpers. Scripts can fit a chosen camera direction, access solvent separately and use permitted BMesh operations. The original coordinate archive retains every selected atom.
+- Identify repeated sphere creation in simple loops, report construction timeouts and remove specific stray closing tags before Python validation. Repairs share the existing time and call limits and stop on an identical failed response.
+- Open **Code → Retry locally** or use `molviz ai --recover` to validate a failed first design again. The new job uses the archived input and selected text, keeps the original record and makes no model calls.
+- The CLI accepts `--effort` for a DeepSeek planner and `--critic-effort` for a separately configured DeepSeek critic.
+
+[AI Studio guide](docs/guides/AI_STUDIO.md#choose-reasoning-effort) · [Illustrated PDF](docs/guides/AI_STUDIO.pdf)
+
+## 1.0.0 · Two studios and a project library (local Linux build)
+
+- **AI Studio** opens a molecular input and a brief, with up to three optional references. The planner writes Blender Python for a new scene and can edit an existing version. Each project records previews, cumulative code, individual edits, model identities, call counts and available token usage.
+- Set request, time and round limits. Opt in to sending reduced references or rendered previews separately. A visual critic can compare the previews and guide another pass. If a later review fails, Studio can still export the best completed version.
+- Build generated geometry in an isolated Linux process. Reopen the scene for Cycles with automatic script execution disabled. A separate check verifies an explicitly requested GPU before contacting the model.
+- Compare images with a slider, inspect rejected code, save a PNG, Blender file or script and revisit a prior version. Render a selected scene with a new camera or apply a saved program to another structure locally.
+- **Local Studio** keeps the recipe compiler, 19 presets and Style lab. The **Tools** menu contains Brief planner, Method mining and Evaluation. **Library** collects jobs, favorite projects and saved scripts. Adjustable panels, a dark theme and the device display work across the workspace.
+- The Linux AppImages include the isolation helper. The CLI adds `molviz ai`. Both Studio and Lite use Blender 5.3. The checkout and packaged builds share the same model and request controls.
+
+[AI Studio guide](docs/guides/AI_STUDIO.md) · [Build and verify](docs/guides/DESKTOP.md#verify-or-build) · [Architecture](docs/architecture/DESIGN.md#ai-studio)
+
+## 0.13.1 · Model-assisted design reliability (local build)
+
+- A reference image can be the entire brief. Studio supplies the JSON instructions required by DeepSeek and shows a specific diagnostic for common API failures.
+- The planner and reviewer accept either an edit object or a list of path and value pairs. Free composition keeps the camera locked when a reviewer also suggests useful lighting edits.
+- Model proposals can recover from disconnected material nodes, redundant mixes and incompatible surface colors. Style lab and job logs report these adjustments. Invalid visual fields can trigger one text-only correction request to the same planner.
+- The renderer increases Gaussian grid spacing when a layer exceeds its mesh budget. The final recipe and Blender program use the grid that passed validation.
+
+[Model setup](docs/guides/DESKTOP.md#files-and-model-settings) · [Automatic adjustments](docs/guides/COMPOSITION.md#automatic-adjustments)
+
 ## 0.13.0 · Style lab, native geometry and Studio Lite
 
-This [Linux release](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.13.0) brings the Style lab and workspace changes from the 0.12 series to the public builds. Start with a structure, compose a view and use an optional local reference image to design the materials and lighting. [Style lab walkthrough](docs/COMPOSITION.md)
+This [Linux release](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.13.0) brings the Style lab and workspace changes from the 0.12 series to the public builds. Start with a structure, compose a view and use an optional local reference image to design the materials and lighting. [Style lab walkthrough](docs/guides/COMPOSITION.md)
 
 - Choose Studio with Blender 5.3.0 included (463.2 MiB) or Studio Lite with an external Blender 5.3 installation (97.8 MiB). Both include the same desktop, offline structures, presets and MRC reader.
 - Build the backbone, sweep custom sections, generate Gaussian envelopes and contour measured grids with one C++17 module shared by Studio and Blender. The interactive guide consumes packed arrays directly.
 - Reuse cross-sections along a backbone and avoid duplicating native float32 density maps. The Python implementation remains available for portable installs and exported Blender programs.
 - On WSLg, check for OpenGL 4.3 before opening a Blender scene or rendering with EEVEE. Studio can select Mesa software OpenGL for that process while leaving the 3D guide and Cycles CUDA settings intact.
-- Check the selected backend with `--runtime-info` and the per-render `geometry_backend` field in `provenance.json`. [Timings, size and compatibility](docs/PERFORMANCE.md)
+- Check the selected backend with `--runtime-info` and the per-render `geometry_backend` field in `provenance.json`. [Timings, size and compatibility](docs/development/PERFORMANCE.md)
 
 ## 0.12.1 · Linux workspace refresh (local build)
 
@@ -18,7 +64,7 @@ This [Linux release](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.13.0) br
 - Review the file name and pixel dimensions on **Figure**. Open artifacts and logs through **Run output**, or search **Run history** by job title, workflow or status.
 - Reuse the current structure in **Brief planner** and **Method mining**. Style lab keeps the live guide and palette alongside the active editor.
 
-[Desktop controls](docs/DESKTOP.md#compose-a-figure-in-3d)
+[Desktop controls](docs/guides/DESKTOP.md#compose-a-figure-in-3d)
 
 ## 0.12.0 · Style lab (local build)
 
@@ -28,7 +74,7 @@ This [Linux release](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.13.0) br
 - Save the full authored recipe with every v2 preview or figure. The matching Blender program replays the optional layer geometry, node trees and lights with auto-run disabled.
 - Reopen a job using the original input digest or reuse its design on the current structure. The new composition regression checks six scenes and tests program replay after deliberately perturbing disposable copies.
 
-[Style lab guide](docs/COMPOSITION.md) · [CLI](docs/CLI.md)
+[Style lab guide](docs/guides/COMPOSITION.md) · [CLI](docs/guides/CLI.md)
 
 ## 0.11.0 · Live model discovery
 
@@ -60,7 +106,7 @@ This [Linux release](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.13.0) br
 
 ### Changes from the development builds
 
-The Linux Tauri interface replaced the earlier Qt desktop. Host regression tests are grouped in `tests/`, and the Linux dependency locks are in `packaging/locks/`. Developers can build both the application wheel and AppImage with the project interpreter. [Build guide](docs/DESKTOP.md#verify-or-build)
+The Linux Tauri interface replaced the earlier Qt desktop. Host regression tests are grouped in `tests/`, and the Linux dependency locks are in `packaging/locks/`. Developers can build both the application wheel and AppImage with the project interpreter. [Build guide](docs/guides/DESKTOP.md#verify-or-build)
 
 ### Verification
 

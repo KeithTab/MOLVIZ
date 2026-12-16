@@ -11,8 +11,8 @@ import numpy as np
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-from render import cycles_device, run_background
+sys.path.insert(0, str(ROOT / "src"))
+from molviz.rendering.renderer import cycles_device, run_background
 
 
 def finish(name, tint, roughness, transmission=0, ior=1.5):

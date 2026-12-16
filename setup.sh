@@ -34,12 +34,13 @@ else
 fi
 wheelhouse="$PWD/.tools/studio-wheels"
 mkdir -p "$wheelhouse"
-if ! "$prefix/bin/python" -m pip install --disable-pip-version-check --no-index --find-links "$wheelhouse" --require-hashes -r packaging/locks/studio-linux-py312.lock; then
-    "$prefix/bin/python" -m pip download --only-binary=:all: --require-hashes -r packaging/locks/studio-linux-py312.lock -d "$wheelhouse"
-    "$prefix/bin/python" -m pip install --no-index --find-links "$wheelhouse" --require-hashes -r packaging/locks/studio-linux-py312.lock
+requirements=(-r packaging/locks/studio-linux-py312.lock -r packaging/locks/blender-map.lock)
+if ! "$prefix/bin/python" -m pip install --disable-pip-version-check --no-index --find-links "$wheelhouse" --require-hashes "${requirements[@]}"; then
+    "$prefix/bin/python" -m pip download --no-deps --only-binary=:all: --require-hashes "${requirements[@]}" -d "$wheelhouse"
+    "$prefix/bin/python" -m pip install --no-index --find-links "$wheelhouse" --require-hashes "${requirements[@]}"
 fi
 "$prefix/bin/python" packaging/studio_runtime.py
-"$prefix/bin/python" -m pip install --no-index --no-build-isolation -e ".[agent,eval,mining,desktop]"
+"$prefix/bin/python" -m pip install --no-index --no-build-isolation -e ".[agent,ai,eval,mining,desktop]"
 if command -v "${CXX:-c++}" >/dev/null 2>&1; then
     "$prefix/bin/python" packaging/build_native.py
 else

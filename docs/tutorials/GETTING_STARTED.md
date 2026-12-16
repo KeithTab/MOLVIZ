@@ -7,4 +7,4 @@
 5. **Verify.** Inspected the folded 153-residue and 64-residue examples. The second structure changes the silhouette without camera clipping. The input SHA-256 identifies the original coordinates.
 6. **Freeze.** hero_v1.json records the source and the input-independent camera, seed and material settings.
 7. **Reuse.** The resolver, conformer selection and Cα sweep are shared with the other ribbon and cartoon presets.
-8. **Deliver.** out/hero contains the 1080p 1ORC example. The default 1MBO example is in out/library/hero_v1. Its regression image is eval/golden/hero_v1.png.
+8. **Deliver.** Run `molviz render --recipe hero_v1 --out out/library/hero_v1` from the project root. Open the exported `scene.blend` and compare the image with the [reviewed reference](../../src/molviz/evaluation/golden/hero_v1.png). For a second example, add `--pdb 1ORC` and choose a new output directory.

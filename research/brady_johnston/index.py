@@ -7,8 +7,8 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-from mining.lesson_metadata import html_listing
+sys.path.insert(0, str(ROOT / "src"))
+from molviz.mining.lesson_metadata import html_listing
 
 PLAYLISTS = ("PLQyfz7398elUYMdeaSYVAcXffzlSIzuSw", "PLQyfz7398elUxrY_5NbqvN0ve7hqlz_mW")
 

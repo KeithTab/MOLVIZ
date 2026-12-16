@@ -38,7 +38,7 @@ def reproduce(topology, trajectory):
         subprocess.run(
             [
                 sys.executable,
-                str(ROOT / "cli.py"),
+                str(ROOT / "src/molviz/cli.py"),
                 "render",
                 "--recipe",
                 "bj_ensemble_v1",

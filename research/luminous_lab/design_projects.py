@@ -15,7 +15,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from controls import compile_scene, pixels, run_background
-from represent import material, mesh_object
+from molviz.rendering.materials import material
+from molviz.rendering.representations import mesh_object
 
 
 def flower_mesh():
