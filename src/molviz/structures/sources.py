@@ -1,5 +1,6 @@
 """Resolve user files, bundled examples and cached remote accessions."""
 
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -13,6 +14,17 @@ SOURCE_FORMATS = {
     ".pdb": "pdb", ".ent": "pdb", ".cif": "mmcif", ".mmcif": "mmcif",
     ".map": "map", ".mrc": "map",
 }
+
+
+def file_version(path):
+    """Keep the guide and render tied to the same coordinate or map file."""
+    if path.parent == STRUCTURES:
+        # FUSE may assign a new inode to an unchanged bundled example between
+        # guide refreshes. These small files can be identified by content.
+        with path.open("rb") as stream:
+            return "sha256", hashlib.file_digest(stream, "sha256").hexdigest()
+    stat = path.stat()
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
 
 
 def source_kind(value, override, default):

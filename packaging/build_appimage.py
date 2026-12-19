@@ -82,7 +82,7 @@ import numpy
 assert numpy.arange(4).sum() == 6
 """
     if desktop:
-        check += "from PIL import Image, ImageOps, _webp\n"
+        check += "from PIL import Image, ImageOps, _webp\nfrom mcp.server import MCPServer\n"
     else:
         check += "import mrcfile\nassert mrcfile.__version__ == '1.4.3'\n"
     subprocess.run([python, "-I", "-B", "-c", check, site],

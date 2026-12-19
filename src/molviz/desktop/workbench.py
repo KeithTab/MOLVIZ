@@ -18,7 +18,7 @@ from molviz.paths import EVALUATION, STRUCTURES, TAURI_CONFIG, TEMPLATES
 from molviz.models.catalog import list_models
 from molviz.models import PROVIDERS, ModelService, model_clients
 from molviz.rendering.installation import blender_bin
-from molviz.structures.sources import source, source_kind
+from molviz.structures.sources import file_version, source, source_kind
 from molviz.local_studio.planning.compose import LAYER_DEFAULTS, compose
 from molviz.reference.analysis import analyze, difference
 from molviz.local_studio.composition.contract import PORTS, material_graph, upgrade
@@ -35,7 +35,7 @@ from .blender_gl import graphics_command
 from .jobs import Worker, history, prepare
 from .projects import ai_fields, device_status, export_file, find_job, star, stars, thumbnail
 from .guide import design_guide
-from .molecule import Molecule, file_version
+from .molecule import Molecule
 from .view_camera import Camera
 
 LIBRARIES = {"Basic modeling": preset_groups(), **PROJECT_LIBRARIES}
@@ -158,7 +158,7 @@ class Workbench:
             Path(os.getenv("XDG_CACHE_HOME", Path.home() / ".cache"))
             / "MOLVIZ/Studio/structures"
         )
-        self.worker = None
+        self.worker = self.agent = self.exports = self.batch = None
         self.lock = threading.RLock()
         self.molecule = None
         self.molecule_key = None
@@ -258,8 +258,7 @@ class Workbench:
         )
         with self.lock:
             if (
-                self.worker
-                and self.worker.poll() is None
+                self._active()
                 and self.workspace != Path(settings["workspace"])
             ):
                 raise ValueError(
@@ -273,21 +272,21 @@ class Workbench:
             self._model_keys = keys
             return self.public_settings()
 
-    def _molecule(self, path, spec, *, expected=None):
+    def _molecule(self, path, spec, *, expected=None, studio=False):
         with self.lock:
             version = file_version(path)
             if expected is not None and list(expected) != list(map(str, version)):
                 raise ValueError("The structure changed on disk. Import it again before composing.")
-            key = (path, version, spec["model"], spec["chain"], spec["altloc"], spec["source"])
+            key = (path, version, spec["model"], spec["chain"], spec["altloc"], spec["source"], studio)
             if key != self.molecule_key:
-                molecule = Molecule(path, spec)
+                molecule = Molecule(path, spec, studio=studio)
                 if molecule.version != version:
                     raise ValueError("The structure changed during import. Reload the file.")
                 self.molecule = molecule
                 self.molecule_key = key
             return self.molecule
 
-    def ai_guide(self, value, selection, resolution, kind=None):
+    def ai_guide(self, value, selection, resolution, kind=None, framing=None):
         from molviz.ai_studio.projects.inputs import options, selection as atom_selection, load_selected
         from .projects import source_guide
 
@@ -300,11 +299,11 @@ class Workbench:
             density = load_selected(path, spec).density
             if version != file_version(path):
                 raise ValueError("The map changed. Import it again.")
-            mesh, info = source_guide(resolution, density=density)
+            mesh, info = source_guide(resolution, density=density, framing=framing)
         else:
-            mol = self._molecule(path, spec)
+            mol = self._molecule(path, spec, studio=True)
             version = mol.version
-            mesh, info = source_guide(resolution, molecule=mol)
+            mesh, info = source_guide(resolution, molecule=mol, framing=framing)
         return dict(mesh=guide_batch(mesh, 1., .36), **info, path=str(path), kind=kind,
                     name=path.name, title="Density map" if kind == "map" else structure_title(path),
                     version=list(map(str, version)))
@@ -389,8 +388,8 @@ class Workbench:
             if "design" in effective else None,
         )
 
-    def reference(self, path, accents=False):
-        analysis = analyze(path, accents=accents)
+    def reference(self, path, accents=False, region=None):
+        analysis = analyze(path, accents=accents, region=region)
         return dict(profile=analysis.profile,
                     image="data:image/png;base64," + base64.b64encode(analysis.thumbnail).decode("ascii"))
 
@@ -463,15 +462,65 @@ class Workbench:
                                api_key_env=key_env)
         return list_models(service, role)
 
+    def _active(self):
+        if self.batch:
+            current = self.batch.active
+            if current:
+                return current
+            self.batch = None
+        if self.worker and self.worker.poll() is not None:
+            self.worker = None
+        if self.worker:
+            return self.worker.job.folder.name
+        if self.exports:
+            self.exports.poll()
+            if self.exports.active:
+                return self.exports.active[0]
+        if self.agent and self.agent.process.poll() is None:
+            return self.agent.project_id
+        return None
+
+    def mcp_setup(self, revoke_id=None, launch_id=None, export_id=None, version=None):
+        from molviz.external_agent.codex import CodexRun, executable
+        from molviz.external_agent.projects import approve, revoke, server_command
+        from molviz.external_agent.tasks import Tasks
+
+        with self.lock:
+            if sum(p is not None for p in (launch_id, export_id, revoke_id)) > 1:
+                raise ValueError("Choose one external project action.")
+            if revoke_id is not None:
+                if self.agent and self.agent.project_id == revoke_id:
+                    self.agent.stop()
+                revoke(self.workspace, revoke_id)
+            if launch_id is not None or export_id is not None:
+                if self._active():
+                    raise ValueError("A Studio task is already running.")
+                if launch_id is not None:
+                    self.agent = CodexRun(self.workspace, launch_id, self.settings["blender"])
+                else:
+                    approve(self.workspace, export_id, version)
+                    self.exports = Tasks(self.workspace, export_id, self.settings["blender"])
+                    self.exports.start(export_id, "export", version)
+            return dict(command=server_command(self.workspace), codex=bool(executable()))
+
     def start(self, workflow, fields, version=None):
         with self.lock:
-            if self.worker and self.worker.poll() is None:
+            if self._active():
                 raise ValueError("A job is already running.")
             if version:
                 if list(version) != list(map(str, file_version(Path(fields["input"])))):
                     raise ValueError(
                         "The structure changed on disk. Import it again before rendering."
                     )
+            if workflow == "batch":
+                from .studies import StudyBatch
+                self.batch = StudyBatch(self.workspace, fields, self.settings["blender"], self.cache)
+                self.batch.start()
+                return self.batch.key
+            if workflow == "external":
+                from molviz.external_agent.projects import handoff
+                data = ai_fields(self.workspace, fields, version, None, external=True)
+                return handoff(self.workspace, data["request"])
             keys = None
             if workflow == "agent":
                 models = EMPTY_MODELS if fields.get("local") else fields.get("models", self.settings["models"])
@@ -486,11 +535,14 @@ class Workbench:
             self.worker = Worker(job, self.settings["blender"], self.cache, model_keys=keys)
             return job.folder.name
 
+    def activity(self):
+        """Read the live process state without waiting for a Library refresh."""
+        with self.lock:
+            return self._active()
+
     def status(self):
         with self.lock:
-            if self.worker and self.worker.poll() is not None:
-                self.worker = None
-            active = self.worker.job.folder.name if self.worker else None
+            active = self._active()
             return dict(
                 active=active,
                 jobs=[
@@ -500,14 +552,30 @@ class Workbench:
 
     def cancel(self):
         with self.lock:
+            if self.batch:
+                self.batch.cancel()
+                self.batch = None
+            if self.agent:
+                self.agent.stop()
+            if self.exports:
+                self.exports.cancel()
             if self.worker:
                 self.worker.cancel()
                 self.worker.process.wait()
                 self.worker.poll()
                 self.worker = None
 
-    def inspect(self, job, artifact=None, action=None, destination=None, base=None, resolution=None):
+    def inspect(self, job, artifact=None, action=None, destination=None, base=None,
+                resolution=None, point=None, framing=None):
         match = find_job(self.workspace, job)
+        if action in ("pick", "detail"):
+            from molviz.ai_studio.projects.review import inspect_scene
+            result = inspect_scene(match.outputs, artifact, self.settings["blender"] or blender_bin(),
+                                   point, detail=action == "detail")
+            if action == "pick":
+                return result
+            box, png = result
+            return dict(border=box, image="data:image/png;base64," + base64.b64encode(png).decode("ascii"))
         if action == "guide":
             if match.record["workflow"] != "ai":
                 raise ValueError("Choose an AI Studio project.")
@@ -516,7 +584,7 @@ class Workbench:
 
             if resolution is not None:
                 options(dict(resolution=resolution))
-            mesh, info = project_guide(match, artifact, resolution)
+            mesh, info = project_guide(match, artifact, resolution, framing)
             return dict(mesh=guide_batch(mesh, 1., .36), **info)
         if action == "thumbnail":
             return dict(image=thumbnail(match))
@@ -594,6 +662,11 @@ class Workbench:
         info = dict(files=list(files), log=tail, record=match.record)
         if match.record["workflow"] == "ai" and "session.json" in files:
             info["session"] = json.loads(files["session.json"].read_bytes())
+            if info["session"].get("external") and not match.record.get("revoked"):
+                from molviz.external_agent.codex import instructions
+                info["instructions"] = instructions(job, info["session"]["settings"])
+            if self.agent and self.agent.project_id == job:
+                info["codex"] = self.agent.status(self.workspace)
         if match.record["status"] == "Failed":
             # Nested CLI launchers may append their command and exit status.
             # Show the worker's original diagnostic above the console.

@@ -42,3 +42,50 @@ def broadside_pose(points, aspect):
     distance = np.max(projected[:, 2] + extent * lens / (18 * .74))
     return dict(lens=lens, direction=back.tolist(), view=dict(
         up=up.tolist(), target=(basis @ center).tolist(), distance=max(1., float(distance))))
+
+
+def fit_meshes(objects, rotation, lens, aspect, fill):
+    """Fit a generated illustration using the projected extrema of its evaluated vertices."""
+    import bpy
+    import numpy as np
+
+    if not .3 <= fill <= .98:
+        raise ValueError("Choose a frame fill between 0.3 and 0.98.")
+    bpy.context.view_layer.update()
+    deps = bpy.context.evaluated_depsgraph_get()
+    rot = np.asarray(rotation, dtype=float)
+    extent = np.full(4, -np.inf)
+    slope = np.array((1, aspect)) * lens / (18 * fill)
+    lower, upper = np.inf, -np.inf
+    total = 0
+    for obj in objects:
+        if obj.hide_render or obj.type not in ("MESH", "CURVE", "SURFACE", "META"):
+            continue
+        source = obj.evaluated_get(deps)
+        mesh = source.to_mesh()
+        try:
+            if not mesh or not mesh.polygons:
+                continue
+            total += len(mesh.vertices)
+            if total > 8_000_000:
+                raise ValueError("Reduce mesh detail before fitting the camera.")
+            mat = np.asarray(source.matrix_world, dtype=float)
+            raw = np.empty(3 * len(mesh.vertices), dtype=np.float32)
+            mesh.vertices.foreach_get("co", raw)
+            # Evaluate both sides of each frustum inequality independently.
+            for chunk in np.array_split(raw.reshape(-1, 3), 1 + len(mesh.vertices) // 120000):
+                local = chunk @ (mat[:3, :3].T @ rot) + mat[:3, 3] @ rot
+                z = local[:, 2:3]
+                xy = local[:, :2] * slope
+                extent[:2] = np.maximum(extent[:2], np.max(z + xy, axis=0))
+                extent[2:] = np.maximum(extent[2:], np.max(z - xy, axis=0))
+                lower, upper = min(lower, float(z.min())), max(upper, float(z.max()))
+        finally:
+            source.to_mesh_clear()
+    if not np.isfinite(extent).all():
+        raise ValueError("Draw the subject before fitting the generated geometry.")
+    x, y = (extent[:2] - extent[2:]) / (2 * slope)
+    z = (lower + upper) / 2
+    distance = max(float(np.max((extent[:2] + extent[2:]) * .5)), upper + .15) - z
+    return dict(lens=lens, direction=rot[:, 2].tolist(), view=dict(
+        target=(rot @ [x, y, z]).tolist(), up=rot[:, 1].tolist(), distance=distance))

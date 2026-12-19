@@ -2,7 +2,7 @@
 
 import math
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from molviz.geometry import dot, unit
 
@@ -21,6 +21,7 @@ class Atom:
     hetero: bool
     element: str
     xyz: tuple
+    modified: bool = False  # HETATM assigned to the polymer sequence in the deposit.
 
     @property
     def residue(self):
@@ -38,6 +39,7 @@ class Structure:
     unit: str = "angstrom"
     density: tuple | None = None
     conformers: dict | None = None
+    secondary: dict = field(default_factory=dict)
 
     def segments(self, gap):
         segment = []

@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.3.1 · Reference-guided scenes and local review
+
+[Download Studio or Lite](https://github.com/KeithTab/MOLVIZ/releases/tag/v1.3.1) · [First preview](docs/guides/AI_STUDIO.md#quick-study) · [MCP setup](docs/guides/MCP.md)
+
+This Linux release includes the camera controls and MCP integration from the 1.2.1 and 1.3.0 development builds. Users of v1.2.0 can upgrade directly.
+
+- [Quick](docs/guides/AI_STUDIO.md#quick-study) creates editable Blender Python, a preview and a scene from a structure and optional image. It runs locally without a model or the recipe compiler. Model and MCP remain available for custom instructions.
+- Choose up to three samples, even from one image. Crop an area, select appearance channels or target a chain. Manual camera locks take precedence over suggestions. Full-subject and reference views can fit the evaluated mesh.
+- Inspect a native-resolution detail, click a surface or background to recolor it, and review source proximity and occlusion. For tagged geometry, Studio checks each chain separately and rechecks missed points against the evaluated faces within a fixed budget. A local adjustment preserves the earlier version. Restyling uses the saved coordinates.
+- Draw ribbons and strand arrows, nucleotide plates, explicit hetero bonds and optional transparent surface windows. Enable **Illustrated edges** for angle-dependent ink shading. Use deposited secondary records when available. Handle modified polymers, sparse traces, isolated atoms and density contours without requiring a ligand. Adapt fine surface relief to the shape sample and recognize pale subjects and separate background swatches.
+- [Batch studies](docs/guides/AI_STUDIO.md#batch-studies) creates up to 64 independent local projects per queue. The CLI also accepts [role and region specifications](docs/guides/CLI.md#sample-a-reference).
+- [MCP](docs/guides/MCP.md) now exposes 13 tools. An optional Codex launch connects only to the chosen project. Paged structure inspection preserves absolute chain indices. The preview report counts every chain and prioritizes incomplete matches. Local approval is bound to one version and its scene digest. An explicit handoff can start from a prior scene.
+- Model review can progress through composition, appearance and detail, stop on repeated or declining results and include one opt-in detail crop. Preview approval, thumbnail sharing and preview sharing are separate controls.
+- Added [cross-input validation](docs/development/STUDIO_VALIDATION.md) with offline reference combinations, a separate comparison set, sparse-coordinate checks and desktop and MCP exercises. Both Linux editions were also checked on an RTX 3060 with CUDA.
+
+## 1.3.0 · External agents through MCP (local Linux build)
+
+- Choose **Internal agent** or **External agent** in AI Studio. The [Codex walkthrough](docs/guides/MCP.md) covers setup, scene creation, preview review and export. Both Linux AppImages include the stdio server.
+- Hand off one structure with a private project ID and a snapshot of the selected view. Share reference thumbnails and rendered previews independently. Revoke access from Studio or the CLI and keep the local project.
+- Let the connected client submit Blender Python, revise a saved scene, poll progress, cancel a task or export a selected version. Preview attempts and per-task time limits are independent of the client's model budget.
+- Use `molviz mcp prepare`, `molviz mcp serve` and `molviz mcp revoke` without opening the desktop. Existing Local Studio and internal model workflows remain available.
+
+## 1.2.1 · AI Studio camera control (local Linux build)
+
+- Orbit, roll, pan, zoom, center or choose a view to lock the camera for the next AI Studio submission. Switch off **Lock 3D camera** to let the planner compose the scene. Adding a reference preserves the chosen setting.
+- Blender checks the locked camera transform and projection and records the original orbit center in the preview and final scene reports. Reframe an existing version locally through **Version actions → Render selected version**.
+- Bundled structures retain their identity when an AppImage mount changes an inode. External files retain the usual change checks.
+
 ## 1.2.0 · AI Studio, reusable designs and a reorganized Linux application
 
 [Download Studio or Lite](https://github.com/KeithTab/MOLVIZ/releases/tag/v1.2.0) · [Desktop guide](docs/guides/DESKTOP.md) · [AI Studio guide](docs/guides/AI_STUDIO.md)

@@ -23,7 +23,7 @@ def sources():
         "packaging/*.py", "packaging/appimage/*", "packaging/locks/*.lock",
         "tests/**/test_*.py",
         "docs/README.md", "docs/guides/*.md", "docs/guides/*.pdf",
-        "docs/architecture/*.md", "docs/development/PERFORMANCE.md",
+        "docs/architecture/*.md", "docs/development/PERFORMANCE.md", "docs/development/STUDIO_VALIDATION.md",
         "docs/images/*.png", "docs/tutorials/*.md",
         "research/*/*.py", "research/*/*.md", "research/*/*.json",
     )

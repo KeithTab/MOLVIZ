@@ -5,9 +5,16 @@ A project starts with coordinates or a density map and ends with an editable Ble
 ## Choosing a workflow
 
 - **Local Studio** compiles a versioned recipe. Start from one of the 19 presets, build a new [Style lab composition](../guides/COMPOSITION.md), or use a brief and reference to propose parameters. The compiler checks the choices against the selected structure and records adjustments.
-- **AI Studio** asks a configured planner to author Blender Python. The isolated build worker creates the scene and a separate Blender process renders it. A critic can review previews when explicitly enabled. The [AI Studio guide](../guides/AI_STUDIO.md) explains sharing controls, budgets, recovery and reuse.
+- **AI Studio** accepts local Blender Python generated from measurements in Quick, a program written by a configured model, or instructions from a connected MCP client. A separate Blender process renders the saved scene. [Review, sharing and export](../guides/AI_STUDIO.md).
 
 Both paths use the input file, model number, chain and alternate location to identify the requested atoms. Transfer a camera from the guide to keep a particular viewpoint. For a reviewed composition, keep the exported scene and provenance alongside the PNG.
+
+## Following a reference
+
+1. A user selects a local image or crop. The host strips metadata from the reduced copy and records the permitted appearance channels. A flat color sample can supply a color without driving camera fit.
+2. The host saves the chosen coordinates or contour independently of the reference. The viewer offers applicable camera suggestions. A locked camera overrides automatic framing.
+3. Quick creates a local program. Model or MCP can instead author a custom program with the same source bindings. A separate worker constructs the scene and a fresh Blender process renders a preview.
+4. The report separates geometric evidence from measured appearance. A click can inspect a material, change it in a child project or request a native detail. A review can end with the preview. Export the chosen version when ready.
 
 ## Following the code
 
@@ -22,7 +29,10 @@ Both paths use the input file, model number, chain and alternate location to ide
 | `cli.py` | Assemble the same pipeline from host and Blender entry points. |
 | `evaluation/` | Audit science, framing, assets, execution cost and image reproducibility. Keep aesthetic and human decisions separate from hard checks. |
 | `local_studio/planning/` | Select recipes, request bounded changes, critique previews and record tool calls. |
-| `ai_studio/` | Generate, validate and execute a model-authored Blender program in a separate worker. |
+| `reference/` | Measure a selected region, assign roles and separate scene from chain-specific styling. |
+| `ai_studio/` | Generate, validate and execute a local or model-authored Blender program and check its saved scene. |
+| `external_agent/` | Scope project grants, run MCP tools, supervise tasks and require local approval when selected. |
+| `desktop/studies.py` | Dispatch independent offline projects with per-structure framing and cancellation. |
 | `mining/` | Extract reusable methods from approved tutorials and submit recipe candidates for review. |
 
 ## What a recipe records

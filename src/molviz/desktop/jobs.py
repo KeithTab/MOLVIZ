@@ -2,6 +2,7 @@
 
 import json
 import os
+import secrets
 import signal
 import subprocess
 import sys
@@ -92,10 +93,13 @@ def process_stamp(pid):
 def recover_status(job):
     """Infer an interrupted AI job's status without changing its files on disk."""
     record = job.record
-    if record["workflow"] != "ai" or record["status"] != "Running":
+    if record["workflow"] != "ai" or record["status"] not in ("Running", "Queued"):
         return
     stamp = process_stamp(record.get("pid"))
     if stamp and stamp == (record.get("process_stamp") or stamp):
+        return
+    if record["status"] == "Queued":
+        record.update(status="Cancelled", recovered=True, error="The batch stopped before this job began.")
         return
     try:
         state = json.loads((job.outputs / "session.json").read_bytes())
@@ -104,6 +108,10 @@ def recover_status(job):
             if isinstance(message, str) and message:
                 record.update(status="Failed", recovered=True, error=message[:600])
                 return
+        if state.get("stage") == "ready_for_review" and state.get("selected") and (
+                job.outputs / state["selected"] / "render.png").is_file():
+            record.update(status="Completed", recovered=True)
+            return
         if state.get("stage") == "done" and all(
             (job.outputs / "final" / name).is_file()
             for name in ("scene.blend", "render.png", "program.py", "provenance.json")
@@ -156,7 +164,7 @@ def prepare(workspace, workflow, fields):
         validate_request(request)
         models = fields.get("models")
         title = request.get("brief", "").strip().split("\n")[0][:90] or {
-            "create": "Design from reference", "refine": "Refine version",
+            "adjust": "Local material edit", "restyle": "New local study", "quick": "Local study", "create": "Design from reference", "refine": "Refine version",
             "reuse": "Apply saved style", "export": "Render selected version",
             "recover": "Local recovery · " + request.get("origin", {}).get("file", ""),
         }[request["action"]]
@@ -213,7 +221,12 @@ def prepare(workspace, workflow, fields):
 
     now = datetime.now().astimezone()
     workspace.mkdir(parents=True, exist_ok=True)
-    folder = Path(mkdtemp(prefix=f"{now:%Y%m%d-%H%M%S}-{workflow}-", dir=workspace))
+    external = workflow == "ai" and fields.get("external", False)
+    if external:
+        folder = workspace / ("mcp-" + secrets.token_hex(16))
+        folder.mkdir(mode=0o700)
+    else:
+        folder = Path(mkdtemp(prefix=f"{now:%Y%m%d-%H%M%S}-{workflow}-", dir=workspace))
     job = Job(
         folder,
         dict(workflow=workflow, title=title, started=now.isoformat(timespec="microseconds")),
@@ -223,7 +236,7 @@ def prepare(workspace, workflow, fields):
             path = folder / "request.json"
             write_json(path, request)
             args += ["--request", str(path)]
-            job.record["operation"] = request["action"]
+            job.record["operation"] = "external" if external else request["action"]
             job.record["structure"] = Path(request.get("input", "")).name
         if recipe is not None:
             file = folder / "recipe.json"
@@ -237,7 +250,7 @@ def prepare(workspace, workflow, fields):
         job.outputs.mkdir()
         dest = job.outputs / "report.json" if workflow == "eval" else job.outputs
         args += ["--out", str(dest)]
-        job.save("Prepared", arguments=args)
+        job.save("Prepared", arguments=[] if external else args)
     except Exception:
         import shutil
 

@@ -40,7 +40,7 @@ if ! "$prefix/bin/python" -m pip install --disable-pip-version-check --no-index 
     "$prefix/bin/python" -m pip install --no-index --find-links "$wheelhouse" --require-hashes "${requirements[@]}"
 fi
 "$prefix/bin/python" packaging/studio_runtime.py
-"$prefix/bin/python" -m pip install --no-index --no-build-isolation -e ".[agent,ai,eval,mining,desktop]"
+"$prefix/bin/python" -m pip install --no-index --no-build-isolation -e ".[agent,ai,eval,mining,desktop,mcp]"
 if command -v "${CXX:-c++}" >/dev/null 2>&1; then
     "$prefix/bin/python" packaging/build_native.py
 else

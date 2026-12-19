@@ -1,4 +1,4 @@
-async function exercise({ structure, assignments, reference, layoutOnly }) {
+async function exercise({ structure, companion, assignments, reference, layoutOnly, studyOnly }) {
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const report = (r) =>
     window.__TAURI_INTERNALS__.invoke(
@@ -31,7 +31,7 @@ async function exercise({ structure, assignments, reference, layoutOnly }) {
   };
   const click = async (name) => {
     action = name;
-    if (["Brief planner", "Method mining", "Evaluation"].includes(name)) {
+    if (["Batch studies", "Brief planner", "Method mining", "Evaluation"].includes(name)) {
       const tools = await wait(() => find("Tools"));
       tools.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
       const item = await wait(() => [...document.querySelectorAll("[role=menuitem]")]
@@ -63,6 +63,127 @@ async function exercise({ structure, assignments, reference, layoutOnly }) {
         el?.innerText.includes(title) && el.innerText.includes("Completed")
       );
     });
+  async function checkStudy() {
+    await click("AI Studio");
+    await click("New project");
+    await click("Quick");
+    await wait(() => find("Create local preview") && document.querySelector(".frame-box canvas"));
+    document.querySelector(".ai-inputs .lab-path").open = true;
+    input(document.querySelector('input[aria-label="Reference image path"]'), reference);
+    await click("Analyze");
+    await click("Edit reference 1");
+    await wait(() => document.querySelector(".intent-canvas img")?.naturalWidth);
+    await sleep(400);
+    const area = document.querySelector(".intent-canvas");
+    const box = area.getBoundingClientRect();
+    for (const [name, u, v] of [["pointerdown", .05, .08], ["pointermove", .89, .92], ["pointerup", .89, .92]])
+      area.dispatchEvent(new PointerEvent(name, { pointerId: 1, button: 0, bubbles: true,
+        clientX: box.left + box.width * u, clientY: box.top + box.height * v }));
+    await wait(() => area.querySelector("span"));
+    await click("Lighting");
+    await report({ channels: true });
+    await click("Apply reference");
+    await wait(() => !document.querySelector("[role=dialog]"));
+    await click("Edit reference 1");
+    await click("Use full image");
+    await click("Framing");
+    await click("Add as sample");
+    await wait(() => find("Edit reference 2") && !document.querySelector("[role=dialog]") && find("Camera suggestions"));
+    find("Camera suggestions").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    const suggested = await wait(() => [...document.querySelectorAll("[role=menuitem]")]
+      .find((item) => item.innerText.trim() === "Reference framing"));
+    suggested.click();
+    await wait(() => find("Lock 3D camera").getAttribute("aria-checked") === "true");
+    const samples = document.querySelector('input[aria-label="Samples"]');
+    samples.focus(); input(samples, "2"); samples.blur();
+    await click("Output resolution");
+    (await wait(() => [...document.querySelectorAll("[role=option]")].find(
+      (el) => el.textContent.includes("1280 × 720")))).click();
+    await wait(() => find("Create local preview") && !find("Create local preview").disabled &&
+      document.querySelector(".frame-box canvas"));
+    if (find("Illustrated edges")?.getAttribute("aria-checked") !== "false") throw Error("Expected standard shading");
+    await click("Illustrated edges");
+    await click("Create local preview");
+    await wait(() => document.querySelector(".preview-picture img")?.naturalWidth &&
+      document.querySelector(".director .status.Completed") && !find("Detail")?.disabled);
+    await report({ study: true });
+    await click("Preview report");
+    await wait(() => document.querySelector(".evidence-stats"));
+    await sleep(600);
+    await report({ evidence: true });
+    await click("Close dialog");
+    await wait(() => !document.querySelector("[role=dialog]"));
+    await click("Detail");
+    await wait(() => document.querySelector(".preview-picture.detail"));
+    document.querySelector(".preview-picture").click();
+    await wait(() => document.querySelector(".detail-crop")?.naturalWidth === 512);
+    await sleep(300);
+    await report({ area: true });
+    await click("Close dialog");
+    await wait(() => !document.querySelector("[role=dialog]"));
+    await click("Edit color");
+    await wait(() => document.querySelector(".preview-picture.pick"));
+    document.querySelector(".preview-picture").click();
+    const color = await wait(() => document.querySelector('input[aria-label="New color"]'));
+    input(color, "#cc6a48");
+    await sleep(350);
+    await report({ adjust: true });
+    await click("Create edited preview");
+    await wait(() => document.querySelector(".parent-link") && document.querySelector(".preview-picture img")?.naturalWidth);
+    await click("Render selected version");
+    await wait(() => document.querySelector('img[alt="Final render"]')?.naturalWidth === 1280);
+    await report({ studyExport: true });
+    await click("Batch studies");
+    await wait(() => document.querySelector(".batch-paths"));
+    document.querySelector(".batch-paths").open = true;
+    input(document.querySelector('textarea[aria-label="Local paths"]'), [structure, companion].join("\n"));
+    await click("Add paths");
+    await wait(() => document.querySelectorAll(".batch-files li").length === 2);
+    document.querySelector(".batch-settings .lab-path").open = true;
+    input(document.querySelector('input[aria-label="Reference image path"]'), reference);
+    await click("Analyze");
+    await wait(() => find("Edit reference 1"));
+    await click("Create previews");
+    await wait(() => find("Cancel batch"));
+    await report({ probeClose: true });
+    await click("Keep working");
+    await wait(() => !document.querySelector("[role=dialog]"));
+    await report({ protectedClose: true });
+    await click("Cancel batch");
+    await wait(() => document.querySelectorAll(".batch-results .Cancelled").length === 2);
+    await click("Illustrated edges");
+    await click("Create previews");
+    await wait(() => document.querySelectorAll(".batch-results .Completed").length === 2);
+    await wait(() => document.querySelectorAll(".batch-results .lib-thumbnail img").length === 2);
+    await sleep(300);
+    await report({ batch: true });
+    document.querySelector(".batch-results .history-entry").click();
+    await wait(() => document.querySelector(".preview-picture img")?.naturalWidth && find("Edit reference 1"));
+    await wait(() => find("Illustrated edges")?.getAttribute("aria-checked") === "true");
+    await click("Preview report");
+    const chainPanel = await wait(() => document.querySelector(".chain-checks"));
+    if (!chainPanel.open) chainPanel.querySelector("summary").click();
+    const labels = [...chainPanel.querySelectorAll(".proximity-rows bdi")];
+    if (labels.some((el, i) => i > 0 && el.getBoundingClientRect().top <= labels[i-1].getBoundingClientRect().top))
+      throw Error("Each chain needs a separate report row");
+    const names = labels.map((el) => el.innerText).sort();
+    if (names.join() !== "Chain 1,Chain 2,Chain 3,Chain 4") throw Error("Chain indices do not match the archived input");
+    await sleep(300);
+    await report({ chainChecks: true });
+    await click("Close dialog");
+    await wait(() => !document.querySelector("[role=dialog]"));
+    await report({ batchReopened: true });
+    await click("Illustrated edges");
+    await click("Representation");
+    (await wait(() => [...document.querySelectorAll("[role=option]")].find(
+      (el) => el.textContent.trim() === "Surface"))).click();
+    await click("Rebuild local preview");
+    await wait(() => document.querySelector(".parent-link") && document.querySelector(".preview-picture img")?.naturalWidth
+      && document.querySelector(".version-chip")?.title.includes("surface")
+      && document.querySelector(".director .status.Completed"));
+    await report({ rebuilt: true });
+  }
+
   async function checkLayouts() {
     const startSize = [innerWidth, innerHeight];
     const key = (key) => document.dispatchEvent(new KeyboardEvent("keydown", { key }));
@@ -106,7 +227,10 @@ async function exercise({ structure, assignments, reference, layoutOnly }) {
     await click("Collapse project");
     await click("Show project");
     await click("AI Studio");
-    await wait(() => document.querySelector(".director textarea") && document.querySelector(".frame-box canvas"));
+    await wait(() => find("Create local preview") && document.querySelector(".frame-box canvas"));
+    await snapshot("quick");
+    await click("Internal agent");
+    await wait(() => find("Set up model"));
     await snapshot("ai");
     await click("Switch theme");
     await wait(() => document.documentElement.dataset.theme === "dark");
@@ -321,6 +445,7 @@ async function exercise({ structure, assignments, reference, layoutOnly }) {
     await click("Save settings");
     await wait(() => !document.querySelector('[role="dialog"]'));
     await click("AI Studio");
+    await click("Internal agent");
     await wait(() => effort("Planner effort", "High")?.dataset.state === "on");
     await setEffort("Planner effort", "Low");
     await click("Send previews for review");
@@ -428,6 +553,11 @@ async function exercise({ structure, assignments, reference, layoutOnly }) {
     await sleep(900);
     const gl = document.querySelector(".frame-box canvas").getContext("webgl2");
     await report({ initial: true, guide: gl ? "WebGL2" : "Canvas" });
+    if (studyOnly) {
+      await checkStudy();
+      await report({ done: true });
+      return;
+    }
     if (layoutOnly) {
       await checkLayouts();
       return;
@@ -438,6 +568,17 @@ async function exercise({ structure, assignments, reference, layoutOnly }) {
     await wait(() => find("Set up model") && document.querySelector(".frame-box canvas"));
     if (find("Send previews for review").getAttribute("aria-checked") !== "false")
       throw Error("Image review must require an explicit choice");
+    await click("Send previews for review");
+    await click("External agent");
+    await wait(() => find("Prepare project") && find("Share render previews"));
+    if (find("Share render previews").getAttribute("aria-checked") !== "false" || find("Set up model"))
+      throw Error("External mode must start private and work without a model profile");
+    await click("Share render previews");
+    await click("Internal agent");
+    await wait(() => find("Set up model"));
+    if (find("Send previews for review").getAttribute("aria-checked") !== "false")
+      throw Error("Switching back to the internal agent must reset sharing");
+    await report({ mcpMode: true });
     await click("Send previews for review");
     await click("Set up model");
     await click("Save settings");
@@ -455,8 +596,23 @@ async function exercise({ structure, assignments, reference, layoutOnly }) {
     await wait(() => document.querySelector(".stat-grid div:nth-child(2) b")?.innerText === "1");
     await click("All chains");
     await wait(() => document.querySelector(".stat-grid div:nth-child(2) b")?.innerText === "4");
+    const cameraLocked = () => find("Lock 3D camera").getAttribute("aria-checked") === "true";
+    if (cameraLocked()) throw Error("A fresh AI guide must leave framing to the planner");
     await click("Broadside view");
     await wait(() => document.querySelector(".view-tools output")?.textContent !== "100%");
+    if (!cameraLocked()) throw Error("Choosing a view must lock the AI camera");
+    await click("Lock 3D camera");
+    await wait(() => !cameraLocked());
+    document.querySelector(".frame-box canvas").dispatchEvent(new WheelEvent("wheel", { deltaY: 100 }));
+    await wait(cameraLocked);
+    const zoom = document.querySelector(".view-tools output").textContent;
+    document.querySelector(".ai-inputs .lab-path").open = true;
+    input(document.querySelector('input[aria-label="Reference image path"]'), reference);
+    await click("Analyze");
+    await wait(() => find("Send reference thumbnails") && document.querySelector(".view-tools output")?.textContent === zoom);
+    if (!cameraLocked() || document.querySelector(".view-tools output").textContent !== zoom)
+      throw Error("Adding a reference changed the chosen view");
+    await report({ aiCamera: true });
     await click("Fit structure");
     await wait(() => document.querySelector(".view-tools output")?.textContent === "100%");
     await click("Import structure");
@@ -464,6 +620,7 @@ async function exercise({ structure, assignments, reference, layoutOnly }) {
     await click("Load structure");
     await wait(() => document.querySelector(".contour-fields") && document.querySelector(".frame-box canvas")
       && find("Broadside view") && document.querySelector(".file-row b")?.textContent === "myoglobin_model.mrc");
+    if (cameraLocked()) throw Error("A new structure must not inherit the previous camera");
     await report({ aiMap: true });
     await click("Local Studio");
     await click("Import structure");
@@ -567,9 +724,11 @@ async function exercise({ structure, assignments, reference, layoutOnly }) {
     await wait(() => entries().length === 8);
     await sleep(350);
     await report({ history: true });
+    const historyEntries = document.querySelectorAll(".history-entry").length;
+    await checkStudy();
     await report({
       done: true,
-      historyEntries: document.querySelectorAll(".history-entry").length,
+      historyEntries,
     });
   } catch (error) {
     await report({ error: String(error) });

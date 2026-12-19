@@ -4,9 +4,10 @@ import re
 import shutil
 import time
 
-from molviz.reference.analysis import analyze
+from molviz.reference.analysis import Reference, analyze
 from molviz.models import model_description
 from .direction import DIRECTOR, REVIEW, review_result
+from .quality import compare_versions, detail_point, phase, public_report
 from ..projects.inputs import sha256, write
 from ..recovery.compatibility import adapt_script, prepare_code
 from ..validation.policy import STEP, extract, strip_trailer, validate
@@ -107,6 +108,7 @@ class Session:
         program = folder / "edit.py"
         program.write_text(code)
         opts = render_settings(self.opts, True)
+        opts.update(output_size=self.opts["resolution"], framing=self.state.get("style", {}).get("framing"))
         cpu, wall = build_limits(self.state["input"]["summary"])
         self.p.event("build", f"Building the scene in Blender with a {cpu} CPU-second limit.", cpu_limit=cpu)
         execute(self.executable, self.p.data, dict(opts, build_cpu=cpu), folder, program=program,
@@ -126,13 +128,15 @@ class Session:
                        key_light_watts_example=round(32 * summary["radius"] ** 2),
                        reference_measurements=public_profiles(self.state["references"]),
                        start="edit" if base else "new")
+        if self.opts["review"]:
+            visible["review_phase"] = phase(len(self.state["versions"]) + 1, self.opts["rounds"])
         if base:
             prior = (base / "program.py").read_text()
             last = read(base / "scene.json")
             def labels(names):
                 return [name for name in names if name in prior]
 
-            visible.update(previous_program=prior[-22000:], previous_objects=labels(last["geometry"]["objects"]),
+            visible.update(parts=last["geometry"].get("parts"), previous_program=prior[-22000:], previous_objects=labels(last["geometry"]["objects"]),
                            previous_materials=labels(last["materials"]), previous_lights=labels(last["lights"]),
                            conversation=self.state["history"][-3:])
             if self.opts["review"]:
@@ -206,9 +210,27 @@ class Session:
         images = (self.p.thumbs if self.opts["share"] else []) + [preview]
         context = dict(brief=self.state["brief"], locked=bool(self.opts["camera"]),
                        design=version["title"], selection=self.state["input"]["summary"],
+                       review_phase=version.get("review_phase"), evidence=public_report(version, True),
                        reference_measurements=public_profiles(self.state["references"]),
                        rendered_measurements=public_profiles([dict(profile=preview.profile)])[0],
                        reference_image_count=len(images) - 1, preview_image="last")
+        if len(self.state["versions"]) > 1:
+            context["changes"] = compare_versions(self.state["versions"][-2], version)
+        if (self.opts["detail_review"] and len(self.state["versions"]) == self.opts["rounds"]
+                and max(self.opts["resolution"]) > 768 and self.p.remaining() > 30):
+            from ..projects.review import inspect_scene
+            try:
+                # Stay within the same image-review request and time allowance.
+                point = detail_point(preview, self.opts["resolution"])
+                box, png = inspect_scene(self.p.folder, version["id"], self.executable, point,
+                                         detail=True, seconds=min(75, self.p.remaining() - 15))
+            except (OSError, RuntimeError, ValueError):
+                self.p.event("notice", "No detail crop available. Reviewing the full preview only.")
+            else:
+                images.insert(-1, Reference({}, png))
+                context["detail_crop"] = dict(pixels=box, resolution=self.opts["resolution"])
+                version["detail_crop"] = box
+            self.p.event("review", "Reviewing the full preview" + (" and a native-size detail" if "detail_crop" in context else ""))
         answer = self.query(self.critic, self.critic.ask, REVIEW, context, images)
         score, feedback, stop = review_result(answer)
         version.update(score=score, feedback=feedback)
@@ -232,6 +254,16 @@ class Session:
                 feedback, stop = self.review(version)
                 if stop or self.state["calls"] >= self.opts["calls"]:
                     break
+                versions = self.state["versions"]
+                digest = version["quality"].get("preview_digest") or version["image_sha256"]
+                if (len(versions) > 1 and version["score"] <= versions[-2]["score"]
+                        and digest == (versions[-2]["quality"].get("preview_digest") or versions[-2]["image_sha256"])):
+                    self.p.event("notice", "Repeated preview without improvement. Keeping the best version.")
+                    break
+                if len(versions) >= 3 and all(v["score"] < max(p["score"] for p in versions[:-2])
+                                              for v in versions[-2:]):
+                    self.p.event("notice", "Two lower ratings in a row. Keeping the best version.")
+                    break
                 base = self.p.folder / version["id"]
             except (ValueError, BudgetReached) as error:
                 if not self.state["versions"]:
@@ -242,6 +274,21 @@ class Session:
 
     def local(self):
         folder = self.p.folder / "v01"
+        if self.state["action"] == "adjust":
+            from ..projects.review import adjustment
+
+            edit = self.prepare(adjustment(self.p.request["change"]))
+            prior = (self.p.base / "program.py").read_text()
+            self.p.event("edit", "Editing the saved scene locally. The original version is preserved.")
+            summary = self.build(folder, edit, self.p.base)
+            return self.p.record_version(folder, description(edit, "Local edit"), prior + STEP + edit, summary)
+        if self.state["action"] in ("quick", "restyle"):
+            from .quick import quick_script
+
+            self.p.event("design", "Building a local study from the selected appearance channels.")
+            program = self.prepare(quick_script(self.state, self.opts["form"]))
+            summary = self.build(folder, program, None)
+            return self.p.record_version(folder, description(program, "Local study"), program, summary)
         if self.state["action"] == "recover":
             self.p.event("validate", "Rechecking the selected text with the current script policy.")
             program = self.prepare(self.p.rejected)
@@ -276,6 +323,14 @@ class Session:
                 self.planner, self.critic = resolve_models(self.charge)
         self.state.update(planner=model_description(self.planner), critic=model_description(self.critic))
         choice = self.direct() if self.state["action"] in ("create", "refine") else self.local()
+        if self.opts["preview_only"] and self.state["action"] != "export":
+            self.state["selected"] = choice["id"]
+            self.p.event("ready_for_review", "Preview saved. Review it before rendering at output resolution.")
+            return self.p.folder / choice["id"]
+        return self.export(choice)
+
+    def export(self, choice):
+        """Render one reviewed version without calling a planner or running its script again."""
         version = choice["id"]
         self.state["selected"] = version
         self.p.event("export", f"Rendering version {version[1:]} at output resolution")
@@ -290,6 +345,8 @@ class Session:
                                    scene_sha256=sha256(folder / "scene.blend"))
         write(folder / "provenance.json", dict(
             source=self.state["input"], program_sha256=choice["program_sha256"],
+            preview_report=choice.get("quality"),
+            **({"agent": "external-mcp"} if "external" in self.state else {}),
             models={role: self.state[role] for role in ("planner", "critic")},
             calls=self.state["calls"], requests=self.state.get("requests", []), settings=self.opts,
             image_sha256=sha256(folder / "render.png"), parent=self.state.get("parent"), **self.state["final"]))

@@ -1,6 +1,6 @@
 # Packaging and geometry performance
 
-MOLVIZ Studio 1.2.0 has two Linux x86_64 AppImages. Use **Lite** when Blender 5.3 is already available. Choose **Studio** for a single offline executable with its own renderer. [Desktop setup](../guides/DESKTOP.md#standalone-linux-executable)
+MOLVIZ Studio 1.3.1 has two Linux x86_64 AppImages. Use **Lite** when Blender 5.3 is already available. Choose **Studio** for a single offline executable with its own renderer. [Desktop setup](../guides/DESKTOP.md#standalone-linux-executable)
 
 ## File size
 
@@ -15,6 +15,12 @@ MOLVIZ Studio 1.2.0 has two Linux x86_64 AppImages. Use **Lite** when Blender 5.
 | Studio Lite 1.1.0 | 102,602,880 | 97.85 | 84.1% |
 | Studio 1.2.0 | 485,816,448 | 463.31 | 24.6% |
 | Studio Lite 1.2.0 | 102,594,688 | 97.84 | 84.1% |
+| Studio 1.3.0 | 490,813,568 | 468.08 | 23.9% |
+| Studio Lite 1.3.0 | 107,042,944 | 102.08 | 83.4% |
+| Studio 1.3.1 | 490,870,912 | 468.13 | 23.9% |
+| Studio Lite 1.3.1 | 107,096,192 | 102.13 | 83.4% |
+
+Studio added 56 KiB relative to the previous local build. Lite added 52 KiB. The comparison uses the versioned files in the two local archives. Additional reference samples, local projects and validation reports stay outside the executables. [Studio validation](STUDIO_VALIDATION.md).
 
 These are individual executable sizes. Lite's figure excludes an existing Blender installation. Both editions include CPython, the Tauri webview, the native geometry module, 19 presets, local structures, the reference reader and the MRC reader. The CLI and the desktop share these files. Both editions have included the AI Studio Python worker and Bubblewrap since 1.0.0. The 1.1.0 executables grew by 12 KiB for Studio and 20 KiB for Lite compared with 1.0.0. The model service is supplied separately. Archived versions and Blender scenes use space in the user workspace.
 

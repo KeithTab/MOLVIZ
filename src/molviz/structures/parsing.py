@@ -9,16 +9,22 @@ from pathlib import Path
 from molviz.geometry import sub
 from .density import load_map
 from .selection import Atom, Structure
+from .secondary import Assignments
 
 
-def _pdb_selection(path, spec):
+def _pdb_selection(path, spec, annotations=None):
     atoms = {}
     bonds = set()
     model, segment = 1, 0
+    modifications = set()
     for i, line in enumerate(Path(path).read_text(encoding="ascii").splitlines(), 1):
         tag = line[:6].strip()
         try:
-            if tag == "MODEL":
+            if tag == "MODRES" and line[24:27].strip():
+                modifications.add((line[12:15].strip(), line[16:17], line[18:22].strip(), line[22:23].strip()))
+            elif annotations and tag in ("HELIX", "SHEET"):
+                annotations.pdb(line, tag)
+            elif tag == "MODEL":
                 model = int(line[10:14])
             elif tag == "ENDMDL":
                 model = None
@@ -42,17 +48,19 @@ def _pdb_selection(path, spec):
                 if not all(map(math.isfinite, xyz)):
                     raise ValueError("nonfinite coordinates")
                 name = line[12:16].strip()
+                residue = line[17:20].strip()
+                modified = tag == "HETATM" and (residue, chain, line[22:26].strip(), line[26].strip()) in modifications
                 atom = Atom(
                     int(line[6:11]),
                     name,
-                    line[17:20].strip(),
+                    residue,
                     chain,
                     int(line[22:26]),
                     line[26].strip(),
                     segment,
-                    tag == "HETATM",
+                    tag == "HETATM" and not modified,
                     line[76:78].strip() or name[0],
-                    xyz,
+                    xyz, modified,
                 )
                 key = atom.residue, atom.resname, atom.name
                 if key not in atoms or alt != " ":
@@ -83,11 +91,27 @@ def _cif_tokens(stream):
             yield value, match.lastindex != 3
 
 
-def _cif_rows(stream):
+_RANGES = ("_struct_conf", "_struct_sheet_range")
+
+
+def _cif_rows(stream, *, secondary=False):
     tokens = iter(_cif_tokens(stream))
     token = next(tokens, None)
     while token:
         if token != ("loop_", False):
+            category = token[0].partition(".")[0].lower()
+            if secondary and not token[1] and category in _RANGES:
+                row = {}
+                while token and not token[1] and token[0].lower().startswith(category + "."):
+                    key = token[0].partition(".")[2].lower()
+                    value = next(tokens, None)
+                    if not value:
+                        raise ValueError(f"Incomplete mmCIF field {key}")
+                    row[key] = value[0]
+                    token = next(tokens, None)
+                if row:
+                    yield category, row
+                    continue
             token = next(tokens, None)
             continue
         columns = []
@@ -109,7 +133,7 @@ def _cif_rows(stream):
                 break
             row.append(word)
             if len(row) == len(names):
-                if category in ("_atom_site", "_chem_comp_bond"):
+                if category in ("_atom_site", "_chem_comp_bond") or (secondary and category in _RANGES):
                     yield category, dict(zip(names, row))
                 row.clear()
             token = next(tokens, None)
@@ -117,7 +141,7 @@ def _cif_rows(stream):
             raise ValueError(f"Incomplete row in mmCIF {category}")
 
 
-def _cif_selection(path, spec):
+def _cif_selection(path, spec, annotations=None):
     atoms, templates = {}, defaultdict(list)
 
     def field(row, *keys, default=""):
@@ -126,7 +150,10 @@ def _cif_selection(path, spec):
         )
 
     with Path(path).open(encoding="utf8") as stream:
-        for category, row in _cif_rows(stream):
+        for category, row in _cif_rows(stream, secondary=annotations is not None):
+            if category in _RANGES:
+                annotations.cif(category, row)
+                continue
             if category == "_chem_comp_bond":
                 templates[row["comp_id"]].append((row["atom_id_1"], row["atom_id_2"]))
                 continue
@@ -142,17 +169,24 @@ def _cif_selection(path, spec):
                 coords = tuple(float(row["cartn_" + axis]) for axis in "xyz")
                 if not all(map(math.isfinite, coords)):
                     raise ValueError("nonfinite coordinates")
+                # label_seq_id points into the polymer sequence. Author numbers alone
+                # are ambiguous because solvent and ions also have them.
+                het = row["group_pdb"].upper() == "HETATM"
+                seq = field(row, "label_seq_id")
+                residue = field(row, "label_comp_id", "auth_comp_id")
+                modified = (het and residue not in {"HOH", "DOD", "WAT"}
+                            and seq.isdigit() and int(seq) > 0)
                 atom = Atom(
                     int(row["id"]),
                     field(row, "label_atom_id", "auth_atom_id"),
-                    field(row, "label_comp_id", "auth_comp_id"),
+                    residue,
                     chain,
                     int(field(row, "auth_seq_id", "label_seq_id")),
                     field(row, "pdbx_pdb_ins_code"),
                     field(row, "label_asym_id"),
-                    row["group_pdb"] == "HETATM",
+                    het and not modified,
                     row["type_symbol"].upper(),
-                    coords,
+                    coords, modified,
                 )
             except (KeyError, ValueError) as exc:
                 raise ValueError(
@@ -161,9 +195,11 @@ def _cif_selection(path, spec):
             key = atom.residue, atom.resname, atom.name
             if key not in atoms or alt:
                 atoms[key] = atom
+                if annotations:
+                    annotations.cif_atom(atom, row)
     groups = defaultdict(dict)
     for atom in atoms.values():
-        if atom.hetero:
+        if atom.hetero or atom.modified:
             groups[atom.residue, atom.resname][atom.name] = atom.serial
     bonds = set()
     for (_, resname), members in groups.items():
@@ -173,19 +209,25 @@ def _cif_selection(path, spec):
     return atoms, bonds
 
 
-def load_structure(path, spec, *, allow_dna=False):
+def load_structure(path, spec, *, allow_dna=False, allow_untraced=False):
     if spec["source"] == "map":
         return load_map(path, spec)
     reader = _cif_selection if spec["source"] == "mmcif" else _pdb_selection
-    atoms, bonds = reader(path, spec)
+    annotations = Assignments()
+    atoms, bonds = reader(path, spec, annotations)
     backbone = [a for a in atoms.values() if not a.hetero and a.name == "CA"]
     references = backbone
     if not references:
         sugars = [a for a in atoms.values() if not a.hetero and a.name in ("C4'", "C4*")
-                      and a.resname in ("DA", "DC", "DG", "DT")]
+                      and (allow_dna or a.resname in ("DA", "DC", "DG", "DT"))]
         if sugars and not allow_dna:
             raise ValueError("DNA-only selection. Choose the DNA base rails recipe (bj_dna_v1) to render it.")
         references = sugars
+    if not references and allow_untraced:
+        # Studio can draw atom-only inputs. Recipes with backbone requirements stay strict.
+        references = [a for a in atoms.values() if not (a.hetero and a.resname in {"HOH", "WAT", "DOD"})]
+        if not references:
+            raise ValueError("No non-water atoms in this selection. Check the model, chain and altloc.")
     if not references:
         raise ValueError("No protein CA atoms; check the PDB, model, chain and altloc")
     center = tuple(
@@ -204,6 +246,7 @@ def load_structure(path, spec, *, allow_dna=False):
         sorted(b for b in bonds if set(b) <= ids),
         (tuple(map(min, axes)), tuple(map(max, axes))),
         center,
+        secondary=annotations.resolve(backbone),
     )
 
 

@@ -23,14 +23,18 @@ def find_job(workspace, job):
     return match
 
 
-def ai_fields(workspace, fields, version, models):
+def ai_fields(workspace, fields, version, models, *, external=False):
     request = {k: fields[k] for k in (
-        "brief", "input", "source", "chain", "altloc", "model", "stride", "isovalue", "rounds",
+        "preview_only", "detail_review", "form", "reveal", "ink", "brief", "input", "source", "chain", "altloc", "model", "stride", "isovalue", "rounds",
         "calls", "minutes", "samples", "device", "resolution", "camera", "verify", "share", "review",
     ) if k in fields}
     action = request["action"] = fields.get("action", "create")
     request["version"] = version
-    if action != "create":
+    if external and action == "refine" and fields.get("use_scene") is True:
+        request["use_scene"] = True
+    if action == "adjust":
+        request["change"] = fields.get("change")
+    if action not in ("create", "quick"):
         old = find_job(workspace, fields.get("parent"))
         if old.record["workflow"] != "ai":
             raise ValueError("Start from an AI Studio project.")
@@ -43,17 +47,21 @@ def ai_fields(workspace, fields, version, models):
         else:
             request["origin"] = dict(output=str(old.outputs), job=old.folder.name, version=selected)
     references = request["references"] = []
-    if action in ("create", "refine"):
-        if not models.get("planner"):
-            raise ValueError("Set a planner in Model services before starting AI Studio.")
-        models = with_efforts(models, fields.get("planner_effort"),
-                              fields.get("critic_effort") if request.get("review") else None)
+    if action in ("create", "refine", "quick", "restyle"):
+        if action in ("quick", "restyle"):
+            request.update(share=False, review=False, detail_review=False)
+            models = None
+        elif not external:
+            if not models.get("planner"):
+                raise ValueError("Set a planner in Model services before starting AI Studio.")
+            models = with_efforts(models, fields.get("planner_effort"),
+                                  fields.get("critic_effort") if request.get("review") else None)
         for ref in fields.get("references", []):
             if not isinstance(ref, dict) or not re.fullmatch(r"[a-f0-9]{64}", ref.get("sha256", "")):
                 raise ValueError("Review each reference before sending the request.")
-            references.append({"path": ref["path"], "sha256": ref["sha256"]})
+            references.append({k: ref[k] for k in ("path", "sha256", "roles", "region", "target_chain") if k in ref})
     else:
-        request.update(share=False, review=False)
+        request.update(share=False, review=False, detail_review=False)
         models = None
     validate_request(request)
     isolation_tool()
@@ -138,14 +146,21 @@ def device_status(blender):
     return info
 
 
-def source_guide(resolution, *, molecule=None, density=None, pose=None):
+def source_guide(resolution, *, molecule=None, density=None, pose=None, framing=None):
     """Frame raw source data independently of the active local design."""
     import numpy as np
 
+    from molviz.ai_studio.execution.cutaway import groups
     from molviz.ai_studio.execution.framing import broadside_pose
+    from molviz.ai_studio.execution.views import describe, suggestions
     from .molecule import mesh_arrays, triangles
     from .view_camera import Camera
 
+    if framing is not None:
+        from molviz.ai_studio.projects.inputs import number
+        if (not isinstance(framing, dict) or not number(framing.get("aspect"), .001, 1000)
+                or not number(framing.get("fill"), .3, .99)):
+            raise ValueError("Invalid reference framing.")
     if density:
         points = np.asarray(density[0])
         mesh = mesh_arrays(points, triangles(density[1]), np.broadcast_to((80, 197, 186), points.shape))
@@ -156,19 +171,22 @@ def source_guide(resolution, *, molecule=None, density=None, pose=None):
     w, h = resolution
     spec = pose or dict(lens=52, framing=.82, direction=[.3, -1, .3])
     camera = Camera(spec, mesh.vertices, w / h)
+    views = suggestions(molecule.structure.atoms if molecule else (), points, w / h, framing)
     return mesh, dict(
+        views=[dict(item, pose=views[item["id"]]) for item in describe(views)],
         map=bool(density), resolution=resolution, camera=camera.pose(),
         broadside=broadside_pose(points, w / h),
-        chains=list(dict.fromkeys(a.chain for a in anchors if not a.hetero)),
+        chains=list(dict.fromkeys(a.chain for a in molecule.structure.atoms if not a.hetero)) if molecule else [],
         atoms=len(molecule.structure.atoms) if molecule else 0,
         residues=len(molecule.structure.residues) if molecule else 0,
         sugars=len(molecule.dna) if molecule else 0,
+        hasHeteroGroups=bool(molecule and groups(molecule.ligands, limit=1)),
         anchors=[a.xyz for a in anchors],
         anchorNames=[f"{a.resname} {a.seq}{a.insertion} · {a.chain}" for a in anchors],
     )
 
 
-def project_guide(job, version=None, resolution=None):
+def project_guide(job, version=None, resolution=None, framing=None):
     """Use the original inputs, with the selected version's perspective if available."""
     from molviz.ai_studio.projects.archive import checked
     from .molecule import Molecule
@@ -184,6 +202,6 @@ def project_guide(job, version=None, resolution=None):
         kwargs = dict(density=(density["vertices"], density["faces"]))
     else:
         kwargs = dict(molecule=Molecule.from_snapshot(data))
-    mesh, info = source_guide(resolution or session["settings"]["resolution"], pose=pose, **kwargs)
+    mesh, info = source_guide(resolution or session["settings"]["resolution"], pose=pose, framing=framing, **kwargs)
     info.update(name=source["name"], title="Saved structure", kind=source["selection"]["source"])
     return mesh, info

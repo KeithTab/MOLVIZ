@@ -7,7 +7,7 @@ import sys
 
 from molviz.models import EFFORTS, model_clients, with_efforts
 from molviz.ai_studio.projects.archive import read
-from molviz.ai_studio.projects.requests import validate_request
+from molviz.ai_studio.projects.requests import cli_references, reference_flags, validate_request
 from molviz.ai_studio.recovery.rejected import rejected_text
 from molviz.ai_studio.execution.runner import isolation_tool
 from molviz.ai_studio.generation.session import run_project
@@ -29,9 +29,15 @@ def main(argv=None):
     parser.add_argument("--chain", default="*", help="Single chain ID or * for all chains")
     parser.add_argument("--altloc", default="A", help="Alternate location to include")
     parser.add_argument("--brief", default="")
-    parser.add_argument("--reference", type=Path, action="append", default=[])
+    reference_flags(parser)
     parser.add_argument("--send-references", action="store_true", help="Share thumbnails with active models")
+    parser.add_argument("--preview-only", action="store_true", help="Stop at a local preview for approval")
+    parser.add_argument("--form", choices=("auto", "ribbon", "surface", "atoms"), default="auto",
+                        help="Representation for a quick study")
+    parser.add_argument("--ink", action="store_true", help="Use illustrated edges for --quick or --restyle")
+    parser.add_argument("--reveal-hetero", action="store_true", help="Reveal groups through a local study surface")
     parser.add_argument("--review", action="store_true", help="Send previews to the image critic")
+    parser.add_argument("--detail-review", action="store_true", help="Include one native-size crop in the last planned review")
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--calls", type=int, default=6)
     parser.add_argument("--minutes", type=int, default=15)
@@ -43,6 +49,8 @@ def main(argv=None):
     parser.add_argument("--stride", type=int, default=1)
     parser.add_argument("--version-id", default="v01", help="Selected version for a previous project")
     actions = parser.add_mutually_exclusive_group()
+    actions.add_argument("--quick", action="store_true", help="Create an offline Blender study without a model")
+    actions.add_argument("--restyle", type=Path, help="Make another local study from archived coordinates")
     actions.add_argument("--refine", type=Path, help="Continue an existing AI Studio output directory")
     actions.add_argument("--reuse", type=Path, help="Apply a saved program locally to --input")
     actions.add_argument("--export", type=Path, help="Render the selected version locally")
@@ -52,11 +60,12 @@ def main(argv=None):
     if args.request:
         req = read(args.request)
     else:
-        action = next((name for name in ("refine", "reuse", "export", "recover") if getattr(args, name)), "create")
-        req = dict(action=action, input=args.input, source=source_kind(args.input, args.source, "pdb"),
+        action = next((name for name in ("refine", "reuse", "export", "recover", "quick", "restyle") if getattr(args, name)), "create")
+        req = dict(action=action, preview_only=args.preview_only, form=args.form, reveal=args.reveal_hetero, ink=args.ink,
+                   input=args.input, source=source_kind(args.input, args.source, "pdb"),
                    camera=read(args.camera) if args.camera else None, brief=args.brief,
-                   references=[dict(path=str(f.resolve())) for f in args.reference],
-                   share=args.send_references, review=args.review, calls=args.calls,
+                   references=cli_references(args),
+                   share=args.send_references, review=args.review, detail_review=args.detail_review, calls=args.calls,
                    rounds=args.rounds, minutes=args.minutes, samples=args.samples,
                    device=args.device, resolution=args.resolution, isovalue=args.isovalue,
                    stride=args.stride, model=args.model, chain=args.chain, altloc=args.altloc)
@@ -64,15 +73,15 @@ def main(argv=None):
             folder, name = args.recover.parent.resolve(), args.recover.name
             _, _, digest = rejected_text(folder, name)
             req["origin"] = dict(output=str(folder), file=name, sha256=digest)
-        elif action != "create":
+        elif action not in ("create", "quick"):
             req["origin"] = dict(output=str(getattr(args, action).resolve()), version=args.version_id)
     settings = validate_request(req)
     if args.critic_effort and not settings["review"]:
         parser.error("--critic-effort requires --review.")
-    if (args.effort or args.critic_effort) and req.get("action") in ("export", "reuse", "recover"):
-        parser.error("Local export, reuse and recovery do not call a model.")
+    if (args.effort or args.critic_effort) and req.get("action") in ("export", "reuse", "recover", "quick", "restyle"):
+        parser.error("Local actions do not call a model.")
     isolation_tool()
-    if req.get("action", "create") in ("create", "reuse"):
+    if req.get("action", "create") in ("create", "reuse", "quick"):
         req["input"] = str(source(req["input"], False, req["source"]))
     resolver = None
     keys = json.load(sys.stdin) if args.model_keys_stdin else {}

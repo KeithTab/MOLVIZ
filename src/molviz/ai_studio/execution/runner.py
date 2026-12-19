@@ -86,8 +86,11 @@ def command(executable, inputs, output, render=False):
         args.extend(("--setenv", name, value))
     for src, dest in [
         (HERE / "bridge.py", "/bridge.py"), (HERE.parent / "validation/policy.py", "/policy.py"),
-        (HERE / "framing.py", "/framing.py"),
-        (HERE / "primitives.py", "/primitives.py"),
+        (HERE / "framing.py", "/framing.py"), (HERE / "views.py", "/views.py"),
+        (HERE / "primitives.py", "/primitives.py"), (HERE / "parts.py", "/parts.py"),
+        (HERE / "cutaway.py", "/cutaway.py"), (HERE / "proximity.py", "/proximity.py"),
+        (HERE / "audit.py", "/audit.py"), (HERE / "picking.py", "/picking.py"),
+        (HERE / "bases.py", "/bases.py"), (HERE / "ribbons.py", "/ribbons.py"), (HERE / "look.py", "/look.py"),
         (PACKAGE / "rendering/devices.py", "/devices.py"), *inputs,
     ]:
         args.extend(("--ro-bind", str(src), dest))
@@ -215,3 +218,28 @@ def execute(executable, data, settings, folder, *, program=None, scene=None,
         result.replace(folder / ("scene.blend" if render else ".constructed.blend"))
         if render:
             return meta
+
+
+def query_scene(executable, data, scene, settings, *, seconds=90):
+    """Inspect a saved scene. No user program, model call or writes to the selected version."""
+    from PIL import Image
+    from molviz.reference.analysis import clean_png
+
+    mode = "detail" if "border" in settings else "pick"
+    with TemporaryDirectory(prefix="molviz-inspect-") as directory:
+        temp = Path(directory)
+        config = temp / "settings.json"
+        config.write_text(json.dumps(settings, allow_nan=False))
+        inputs = [(data, "/data.json"), (config, "/settings.json"), (scene, "/input.blend")]
+        out = temp / "result"
+        out.mkdir()
+        args = command(executable, inputs, out, render=mode == "detail")
+        run_worker([*args[:-1], mode], temp / "review.log", min(seconds, 90))
+        if mode == "pick":
+            return json.loads(checked_file(out, "pick.json", 16384).read_bytes())
+        x, y, w, h = settings["border"]
+        file = checked_file(out, "detail.png", 8 * 1024 * 1024)
+        with Image.open(file, formats=("PNG",)) as image:
+            if image.size != (w, h):
+                raise BuildError("Unexpected detail dimensions.")
+            return clean_png(image.convert("RGBA"))

@@ -1,14 +1,14 @@
 # MOLVIZ Studio User Guide
 
-**Version 0.13.0 · Linux x86_64 and WSLg**
+[**Version 1.3.1 · Linux x86_64 and WSLg**](https://github.com/KeithTab/MOLVIZ/releases/tag/v1.3.1)
 
-For the new workspace and DeepSeek reasoning controls in the [1.2.0 release](https://github.com/KeithTab/MOLVIZ/releases/tag/v1.2.0), see the [AI Studio guide](AI_STUDIO.md) and [desktop reference](DESKTOP.md). The exercises below follow the public 0.13.0 release.
+To work directly from a picture, start with [27 Quick study](#27-match-a-reference-locally). For a reproducible preset render, follow [01](#01-choose-a-linux-edition) through [03](#03-render-your-first-figure).
 
-[Read the illustrated PDF](USER_GUIDE.pdf) · [Download the earlier v0.13.0 build](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.13.0) · [Desktop reference](DESKTOP.md) · [CLI reference](CLI.md)
+[Illustrated PDF](USER_GUIDE.pdf) · [AI Studio](AI_STUDIO.md) · [Desktop reference](DESKTOP.md) · [CLI reference](CLI.md)
 
 Start with the bundled myoglobin structure, move the camera and export an editable Blender scene. Then use a two-chain render as a reference for a new figure. The exercises use bundled data and local tools. External model services are optional.
 
-The PDF includes a visual index of all 19 presets, enlarged controls and the finished cover example. The steps below use the English labels shown in the desktop app.
+The PDF includes a visual index of all 19 presets and the finished cover example. The steps use the English labels shown in the desktop app.
 
 ## Contents
 
@@ -36,32 +36,34 @@ The PDF includes a visual index of all 19 presets, enlarged controls and the fin
 
 [22 Find and restore a job](#22-find-and-restore-a-job) · [23 Continue in Blender](#23-continue-in-blender) · [24 Repeat from the terminal](#24-repeat-from-the-terminal) · [25 Fix common problems](#25-fix-common-problems) · [26 Check and archive a figure](#26-check-and-archive-a-figure)
 
-For the quickest start, complete [01](#01-choose-a-linux-edition) through [03](#03-render-your-first-figure). To work through the full example, follow [14](#14-start-from-a-reference-image) through [17](#17-light-and-compare-the-result) in order.
+**AI Studio and batches**
+
+[27 Match a reference locally](#27-match-a-reference-locally) · [28 Review a model or agent design](#28-review-a-model-or-agent-design) · [29 Render a series](#29-render-a-series)
 
 ## 01 Choose a Linux edition
 
 Choose one AppImage for your computer. Both editions contain the same desktop, presets, offline inputs, reference reader and command-line tools. You can start the app without installing Python, Conda or a compiler.
 
-| Edition | Download | Choose it when |
+| Edition | Approximate size | Choose it when |
 |---|---:|---|
-| [Studio](https://github.com/KeithTab/MOLVIZ/releases/download/v0.13.0/MOLVIZ-Studio-0.13.0-linux-x86_64.AppImage) | 463.2 MiB | You want one file with Blender 5.3.0 included. |
-| [Studio Lite](https://github.com/KeithTab/MOLVIZ/releases/download/v0.13.0/MOLVIZ-Studio-Lite-0.13.0-linux-x86_64.AppImage) | 97.8 MiB | You already have the Linux version of Blender 5.3. |
+| Studio | 468 MiB | You want one file with Blender 5.3.0 included. |
+| Studio Lite | 102 MiB | You already have the Linux version of Blender 5.3. |
 
 ### First launch
 
-1. Save the download in a persistent Linux folder. On a configured checkout you can also open the matching file in `dist/`.
+1. Download one AppImage and `SHA256SUMS` from the [v1.3.1 release](https://github.com/KeithTab/MOLVIZ/releases/tag/v1.3.1). Put both files in a persistent Linux folder. [Check the download](DESKTOP.md#standalone-linux-executable) before launching.
 2. In the file manager, open **Properties → Permissions** and allow execution as a program. Double-click the AppImage in a graphical Linux session or WSLg.
-3. Look for **Render studio** and the myoglobin ribbon. Open the gear at the top right and check **Workspace directory**. Choose a writable folder with space for images and Blender scenes. The initial location is `~/Documents/MOLVIZ`.
+3. Look for **Local Studio** and the myoglobin ribbon. Open the gear at the top right and check **Workspace directory**. Choose a writable folder with space for images and Blender scenes. The initial location is `~/Documents/MOLVIZ`.
 4. In Studio, leave **Blender executable** blank to use the bundled engine. In Lite, inspect **Default**. If needed, select the actual `blender` executable inside the 5.3 installation. Click **Save settings**.
 
 > **Moving Lite to a new machine?** Lite needs a working Blender 5.3 path there. If the path links to a development checkout, moving that checkout can break the link. Select the new executable in the gear menu.
 
 ### Optional terminal launch
 
-Run these commands in the folder containing the standalone download. For Lite, substitute the Lite filename on the first line.
+Run these commands beside the executable. For Lite, substitute the Lite filename on the first line.
 
 ```bash
-studio=./MOLVIZ-Studio-0.13.0-linux-x86_64.AppImage
+studio=./MOLVIZ-Studio-1.3.1-linux-x86_64.AppImage
 chmod +x "$studio"
 "$studio" --runtime-info
 "$studio"
@@ -71,9 +73,9 @@ Use Linux x86_64 with glibc 2.35 or newer. Without FUSE the runtime extracts on 
 
 ## 02 Find your way around
 
-Open **Render studio**. The center is the camera frame. The right side is the **Inspector**. The lower strip holds the **Preset library**. A small window may show icons in place of text. Hover over an icon to see its name.
+Open **Local Studio**. The center is the camera frame. The right side is the **Inspector**. The lower strip holds the **Preset library**. A small window may show icons in place of text. Hover over an icon to see its name.
 
-![Render studio with 1MBO, the camera toolbar, preset strip and Inspector](../images/studio.png)
+![Local Studio with 1MBO, the camera toolbar, preset strip and Inspector](../images/studio.png)
 
 ### Read the window from the inside out
 
@@ -85,7 +87,7 @@ Open **Render studio**. The center is the camera frame. The right side is the **
 
 ### Other workspaces
 
-Use **Brief planner** for a written request, **Method mining** for a local method note, **Evaluation** for repeatable checks and **Run history** to reopen earlier work. The gear controls file locations and model services.
+Choose **AI Studio** for a local Quick study, a model design or a handoff to an external client. **Tools** contains Batch studies, Brief planner, Method mining and Evaluation. Reopen earlier work in **Library**. The gear controls file locations and model services.
 
 > A **preset** is a starting design. A **recipe** is the JSON description of a scene. A **job** is one execution with its own saved files and log.
 
@@ -95,7 +97,7 @@ Make a complete image using the bundled **1MBO** structure. This exercise runs o
 
 ### Make a small proof
 
-1. Open **Render studio**. For a fresh start choose **Import structure**, enter `1MBO`, set **Source format** to **PDB** and click **Load structure**.
+1. Open **Local Studio**. For a fresh start choose **Import structure**, enter `1MBO`, set **Source format** to **PDB** and click **Load structure**.
 2. Choose **Basic modeling → Protein portrait**. On the default selection the Inspector shows **153 residues**, **1 chain** and **1,601 atoms**. If a previous selection persists, restore the fields in [04](#04-import-coordinates).
 3. Set **Camera** to **Interactive 3D view**. Choose **Cycles**, **Automatic**, **12** samples and **1920 × 1080**. Leave the opening view unchanged for this first check.
 4. Click **Render preview** once. Wait for **Figure** to open. Check the filename `preview.png` and the dimensions **640 × 360**. Click the image to enlarge it. **Fit** shows the whole image and **1:1** inspects pixel detail.
@@ -223,13 +225,13 @@ Use **Basic modeling** when the main question concerns the fold, chains, residue
 
 ### Make a matched pair
 
-Import `1MBO`. Select **Secondary structure**, move the view slightly and make a preview. Choose **Sequence gradient** without reimporting. Check the frame and render again. Open **Run history** and compare the two previews. Change only the color scheme when your goal is to compare color encodings.
+Import `1MBO`. Select **Secondary structure**, move the view slightly and make a preview. Choose **Sequence gradient** without reimporting. Check the frame and render again. Open **Library** and compare the two previews. Change only the color scheme when your goal is to compare color encodings.
 
 > **Interpret the colors carefully.** The cartoon uses Cα geometry to distinguish helix-like segments and loops. A sequence gradient shows order along the chain. Neither color scheme establishes a measured property such as flexibility.
 
 ## 09 Luminous Lab
 
-Choose **Luminous Lab** at the bottom of **Render studio**. Use the series filter to narrow the cards. For the compositions below, choose **Preset camera** and render a preview before adjusting the view.
+Choose **Luminous Lab** at the bottom of **Local Studio**. Use the series filter to narrow the cards. For the compositions below, choose **Preset camera** and render a preview before adjusting the view.
 
 | Preset | Input | What to look for | Recipe ID |
 |---|---|---|---|
@@ -419,7 +421,7 @@ Lower appearance distance means a closer visual match. The calculation weights f
 
 ## 18 Plan a figure locally
 
-**Brief planner** accepts English and Chinese. Use a short request that names the subject and the visual cue. For an offline exercise, set **Model services → Planner → Local rules** and **Image critic → Manual review**. Save settings. Preset search uses saved roles automatically.
+**Tools → Brief planner** accepts English and Chinese. Use a short request that names the subject and the visual cue. For an offline exercise, set **Model services → Planner → Local rules** and **Image critic → Manual review**. Save settings. Preset search uses saved roles automatically.
 
 ### Find an existing look
 
@@ -440,7 +442,7 @@ Model services are optional. **Planner** proposes a design. **Image critic** rev
 
 ### Set up one role
 
-1. Open **Brief planner → Model services**. Select **OpenAI-compatible** for a compatible local server, or select **OpenAI**, **Anthropic**, **Gemini** or **DeepSeek** for the matching service.
+1. Open **Workspace settings → Model services**. Select **OpenAI-compatible** for a compatible local server, or select **OpenAI**, **Anthropic**, **Gemini** or **DeepSeek** for the matching service.
 2. Choose or type the **Endpoint**. Use the API base URL. Start your server first. Studio suggests `http://127.0.0.1:11434/v1` for Ollama, port `1234` for LM Studio and `8000` for vLLM.
 3. Verify the destination before entering the **API key**. Leave it blank for an unauthenticated local server. Open **Model ID** with the arrow or **↓**. Choose **Refresh model list** or type a known ID if listing is unavailable.
 4. Pin an ID for repeatability. **Follow newest dated model** is available when the provider returns creation dates. **Vision unreported** means image support is unknown. Click **Save settings**. Run a one-round test on `1MBO` and check `models` in `run.json`.
@@ -457,7 +459,7 @@ In Style lab, **Use planner** shares the brief, design, selection summary and ap
 
 ### Reproduce the supplied method
 
-1. Open **Method mining**. Keep the example **Method note** named [IMPORT_METHOD.md](../../src/molviz/resources/templates/IMPORT_METHOD.md) and the supplied [Molecular Nodes import tutorial](https://bradyajohnston.github.io/MolecularNodes/tutorials/importing.html) in **Tutorial source URL**.
+1. Open **Tools → Method mining**. Keep the example **Method note** named [IMPORT_METHOD.md](../../src/molviz/resources/templates/IMPORT_METHOD.md) and the supplied [Molecular Nodes import tutorial](https://bradyajohnston.github.io/MolecularNodes/tutorials/importing.html) in **Tutorial source URL**.
 2. Set **Template recipe ID or file** to `hero_v1`. Use `1MBO` under **Structure or accession** or leave it empty to use the template input. Click **Run mining**.
 3. In `output/candidate-…/` open `method.json`. Under `steps`, lines 7 and 9 switch from cartoon to ribbon. Lines 17 and 18 set a 65 mm lens and 0.8 framing.
 4. Compare `preview.png` with `recipe.json` and inspect `scene.blend` if needed. The status `awaiting human review` means the candidate still needs checking. Keep the JSON if it works. The preset library stays unchanged.
@@ -497,7 +499,7 @@ Use **Evaluation** to check the installation, compare changes or collect images 
 
 ## 22 Find and restore a job
 
-Choose **Run history** and filter by name, workflow or status. Select a job and check its date. Click a PNG to inspect it, a JSON file to read it or **Open folder** to reveal the job directory. If history looks empty, verify **Workspace directory** in the gear menu.
+Choose **Library** and filter by name, workflow or status. Select a job and check its date. Click a PNG to inspect it, a JSON file to read it or **Open folder** to reveal the job directory. If history looks empty, verify **Workspace directory** in the gear menu.
 
 ### Read a render folder
 
@@ -524,7 +526,7 @@ Open the final job when you want to work at full resolution. A scene from **Rend
 
 ### Edit a copy
 
-1. In **Run history**, select the job and click `scene.blend` in the file list to launch Blender. Alternatively, use **Open folder** and open the file from `output/` with Blender 5.3.
+1. In **Library**, select the job and click `scene.blend` in the file list to launch Blender. Alternatively, use **Open folder** and open the file from `output/` with Blender 5.3.
 2. Choose **File → Save As** and save a copy in a new folder. Check the output path and image size. The generated scene uses a relative path such as `//render.png` or `//preview.png`. Keep new work separate from the original files.
 3. Use the camera view to inspect the crop. Make a small lighting adjustment, render a still and save it under a new name. Changes in Blender stay in that file.
 
@@ -543,7 +545,7 @@ This optional exercise uses the full AppImage and bundled structures. Place the 
 ### Make a reference and a draft
 
 ```bash
-studio=./MOLVIZ-Studio-0.13.0-linux-x86_64.AppImage
+studio=./MOLVIZ-Studio-1.3.1-linux-x86_64.AppImage
 "$studio" --runtime-info
 
 "$studio" --cli render --recipe figure_chains_v1 \
@@ -606,6 +608,55 @@ Before you send a figure to a collaborator, make one final check at its intended
 2. Record the Studio release, Blender build, recipe ID, camera choice, final dimensions and device. For a planned figure, keep `run.json` and the selected round. Record any manual Blender changes.
 3. Reopen the recipe with the original input and make a new preview. Compare framing and selections. Keep the full-resolution PNG alongside the editable scene.
 4. Before sharing, check attribution, input and reference permissions, private paths and logs. Keep the settings file out of the archive.
+
+## 27 Match a reference locally
+
+Use **AI Studio → Quick** for a first pass from an image. The entire exercise runs locally, without a model, an API key or a preset selection. You can use a reference made in chapter [14](#14-start-from-a-reference-image) or a still PNG, JPEG or WebP of your own.
+
+1. Import `1MBO`, select **1280 × 720** and **8 samples**, and choose **Automatic** for the device. Click **Choose reference image**.
+2. Open **Scene · All channels**. For a clean example, include the whole subject and some background. A picture with several panels works better with one panel selected. Keep **Colors**, **Finish**, **Lighting** and **Background** and choose **Apply reference**.
+3. Select **Ribbons & bases** for an open illustration of the backbone or **Surface** for a solid shape. Try **Illustrated edges** for a flatter finish. For a fixed shot, orbit in **3D view** and check **Lock 3D camera**. For automatic framing, leave it unlocked and include **Framing**.
+4. Leave **Review before export** on. Click **Create local preview**. The first result appears as `v01`. Read the **Preview report** and look at the silhouette. A good match on one measurement can still hide an important part.
+5. Choose **Edit color** and click a visible surface. Check the selected part, choose a color and click **Create edited preview**. Review the new project in **Library**. The previous scene is still available.
+6. Click **Detail** near an edge to inspect that area at the requested size. Export the version you want. Save the PNG and the `.blend` file. Use `program.py` to inspect how Studio built the scene.
+
+![Quick study with an imported structure and reference](../images/ai-quick.png)
+
+**Try two samples.** Load `1LZH` and confirm both chains are selected. Sample one color with **Colors** and **Apply to → A**. Reopen it, sample a second color and select chain B. Choose **Add as sample**. Use **Surface** for both. A smoothed envelope built from Cα positions is illustrative. It supplies no missing atoms or experimental density. See [Sample an image](AI_STUDIO.md#sample-an-image).
+
+## 28 Review a model or agent design
+
+Choose this workflow when a figure needs custom modeling, instructions in words or several rounds of visual review. A connected service can process shared data and charge for its work. Check the sharing switches before starting.
+
+### Work with a configured model
+
+1. In **Workspace settings → Model services**, configure a planner for Blender Python and, for image review, an image-capable critic. See [19](#19-connect-model-services). Open **AI Studio → Model**.
+2. Import a structure, attach the image and frame the subject. Keep the camera locked to preserve the pose. Ask for a specific change. Try “Keep the full chain in view. Use a smooth teal surface, soft side lighting and a pale background.”
+3. Enable reference thumbnail sharing only if the planner should see the pixels. To use a critic, allow preview sharing. Set **Rounds** to 3 and allow enough requests for planning, critique and any repairs. Leave **Review before export** on.
+4. Start the design. Studio can stop before the last round. Check each available version in **Compare** and read the critic’s notes. Inspect relevant features yourself before exporting. A critic rating expresses a visual preference.
+
+### Work with Codex
+
+1. Choose **AI Studio → MCP**. Confirm the view, references and brief. Set **Share reference thumbnails** and **Share render previews** separately. For three agent reviews, share previews and allow enough attempts. With previews kept local, review them yourself.
+2. Keep **Review before export** on. Click **Prepare project**. Use **Start Codex** with a signed-in local CLI, or **Copy instructions** for a connected session. A client that lists only six tools needs a fresh session to see all 13.
+3. Inspect the previews. **Export v01** approves and renders that exact version. Choose a different version if preferred. Revoke the handoff when work is finished. The local project remains available.
+
+See [AI Studio](AI_STUDIO.md) for request limits and recovery. The [MCP guide](MCP.md) explains connection options, local approvals and the data sent to an agent.
+
+## 29 Render a series
+
+Use **Tools → Batch studies** to compare several local structures with one appearance. Each project gets its own camera fit and saved input. A batch uses the first model and all chains.
+
+1. Pick two local files with different shapes. Choose **Add files** or **Add current structure**. You can queue up to 64 distinct files.
+2. Attach one reference for the whole scene. For common colors and finish, keep **Colors** and **Finish**. Leave **Framing** off when the subjects need different margins.
+3. Choose output size, sample count and device. Keep **Review previews before export** on and click **Create previews**. Let the jobs run in order. A failed item has its own message and later items can continue.
+4. Open both completed cards. Compare the colors, framing, ligand visibility and scale. Check the **Preview report** and adjust each study as needed. Export only the approved versions.
+
+![Reviewing completed projects in Batch studies](../images/batch.png)
+
+**If a file changes**, remove it and select the current copy again. **Cancel batch** stops unfinished items. Already completed projects stay in **Library**. When specific chain choices or different contour levels are necessary, prepare separate studies.
+
+> An independent camera fit makes differently sized objects easier to see. It does not preserve a common physical scale across the series. Use a calibrated scale before comparing sizes.
 
 ### Further reading
 

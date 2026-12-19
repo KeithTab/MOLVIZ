@@ -14,7 +14,7 @@ from molviz.paths import EVALUATION, STRUCTURES
 from molviz.desktop import native, workbench
 
 
-def exercise(out, layout_only=False):
+def exercise(out, layout_only=False, study_only=False):
     if os.getenv("DISPLAY"):
         os.environ.setdefault("GDK_BACKEND", "x11")
     from pytauri import Manager, Size
@@ -62,11 +62,14 @@ def exercise(out, layout_only=False):
         def status(self, report=None):
             if report:
                 state.update(report)
+                if report.get("probeClose"):
+                    window.close()
                 if report.get("resize"):
                     window.set_size(Size.Logical(tuple(report["resize"])))
                 snapshots = dict(
                     initial="studio", styleLab="style-lab", layers="layers", compare="compare",
-                    ai="ai", night="night", compactAI="compact-ai",
+                    ai="ai", night="night", compactAI="compact-ai", quick="quick",
+                    batch="batch", rebuilt="restyle", chainChecks="chains", channels="channels", study="study", evidence="evidence", adjust="adjust", area="area",
                     effortSettings="effort-settings", effortControls="effort-controls",
                     focus="focus", browse="browse", planner="planner", settings="settings",
                     compact="compact", compactLab="compact-lab", medium="medium", error="failure",
@@ -107,7 +110,8 @@ def exercise(out, layout_only=False):
         json.dumps(json.loads((EVALUATION / "briefs.json").read_bytes())[:1])
     )
     script = (Path(__file__).with_name("tauri_smoke.js")).read_text(encoding="utf-8")
-    args = dict(layoutOnly=layout_only, structure=str(STRUCTURES / "1LMB.pdb"), assignments=str(fixture),
+    args = dict(layoutOnly=layout_only, studyOnly=study_only, structure=str(STRUCTURES / "1LMB.pdb"),
+                companion=str(STRUCTURES / "1MBO.pdb"), assignments=str(fixture),
                 reference=str(EVALUATION / "golden/figure_chains_v1.png"))
 
     def setup(app):
@@ -128,7 +132,7 @@ def exercise(out, layout_only=False):
                     )
                     if done.wait(1) or state.get("initial"):
                         break
-                if not done.wait(180):
+                if not done.wait(300):
                     state["error"] = "Timed out waiting for the native webview."
             except Exception as error:
                 state["error"] = str(error)
@@ -157,15 +161,45 @@ def exercise(out, layout_only=False):
         print("Tauri layout verification passed.", folder, flush=True)
         return
     jobs = workbench.history(folder / "jobs")
+    batch = [j for j in jobs if j.record.get("batch_id")]
+    assert state["protectedClose"] and state["batchReopened"] and state["chainChecks"]
+    assert sorted(j.record["status"] for j in batch) == ["Cancelled"] * 2 + ["Completed"] * 2
+    completed = [json.loads((j.outputs / "session.json").read_bytes()) for j in batch if j.record["status"] == "Completed"]
+    assert len({s["input"]["sha256"] for s in completed}) == 2
+    assert all(s["calls"] == 0 and s["references"] and not s.get("final") for s in completed)
+    jobs = [j for j in jobs if not j.record.get("batch_id")]
+    studies = {j.record["operation"]: json.loads((j.outputs / "session.json").read_bytes())
+               for j in jobs if j.record["workflow"] == "ai" and j.record["status"] == "Completed"}
+    assert state["studyExport"] and {"quick", "adjust", "export"} <= studies.keys()
+    assert not any(s["calls"] for s in studies.values())
+    for s in [*completed, studies["quick"], studies["adjust"], studies["export"]]:
+        assert s["settings"]["ink"] and s["versions"][0]["details"]["illustrated_edges"]
+    assert studies["export"]["final"]["details"]["illustrated_edges"]
+    assert not studies["restyle"]["versions"][0]["details"]["illustrated_edges"]
+    assert state["rebuilt"] and studies["restyle"]["input"]["name"] == "1LMB.pdb"
+    assert studies["restyle"]["settings"]["form"] == "surface" and not studies["restyle"].get("final")
+    main, second = studies["quick"]["references"]
+    assert main["region"] and not second["region"]
+    assert main["profile"]["sha256"] == second["profile"]["sha256"] and "framing" not in second["roles"]
+    assert studies["adjust"]["references"] == studies["quick"]["references"] == studies["export"]["references"]
+    assert "lighting" not in studies["quick"]["references"][0]["roles"]
+    view = studies["quick"]["settings"]["camera"]
+    assert view and studies["adjust"]["settings"]["camera"] == view
+    assert studies["export"]["final"]["details"]["camera_pose"] == view
+    assert not studies["quick"].get("final") and not studies["adjust"].get("final")
+    if study_only:
+        print("Tauri study verification passed.", folder, flush=True)
+        return
     assert {
         j.record["workflow"] for j in jobs if j.record["status"] == "Completed"
-    } == {"render", "mine", "eval", "agent"}
+    } == {"render", "mine", "eval", "agent", "ai"}
     renders = [
         j
         for j in jobs
         if j.record["workflow"] == "render" and j.record["status"] == "Completed"
     ]
-    assert len(renders) == 3 and state["aiMap"] and state["effortSettings"] and state["effortControls"]
+    assert len(renders) == 3 and state["aiMap"] and state["aiCamera"] and state["mcpMode"]
+    assert state["effortSettings"] and state["effortControls"]
     assert state.get("draftInput"), state
     free = next(j for j in jobs if "--compose" in j.record.get("arguments", []))
     assert state.get("referencePlanner") and "--send-reference" not in free.record["arguments"]
@@ -201,8 +235,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path.cwd() / "out/tauri")
     parser.add_argument("--layout-only", action="store_true", help="Check desktop layouts without rendering.")
+    parser.add_argument("--study-only", action="store_true", help="Exercise the offline Blender study and edits.")
     args = parser.parse_args()
     output = args.out.resolve()
     runtime_args = ["-m", "molviz.evaluation.tauri_smoke", "--out", str(output)]
-    native.use_project_runtime(runtime_args + (["--layout-only"] if args.layout_only else []))
-    exercise(output, args.layout_only)
+    native.use_project_runtime(runtime_args + (["--layout-only"] if args.layout_only else [])
+                               + (["--study-only"] if args.study_only else []))
+    exercise(output, args.layout_only, args.study_only)

@@ -112,7 +112,12 @@ def _measure(image, image_module, *, accents=False):
     top = border(pixels[:band * w])
     bottom = border(pixels[-band * w:])
     translucent = sum(p[3] < 64 for p in pixels) > .05 * len(pixels)
+    if accents:
+        from .silhouette import foreground as silhouette, solidity
+
+        mask, cues = silhouette(image, top, bottom, translucent)
     visible, foreground, left, right = [], [], [], []
+    positions = []
     for y in range(h):
         t = y / max(1, h - 1)
         bg = tuple(a * (1 - t) + b * t for a, b in zip(top, bottom))
@@ -122,15 +127,22 @@ def _measure(image, image_module, *, accents=False):
                 continue
             pixel = (r, g, b)
             visible.append(pixel)
-            if translucent or math.dist(pixel, bg) > 32:
+            found = mask[y, x] if accents else translucent or math.dist(pixel, bg) > 32
+            if found:
                 foreground.append(pixel)
+                if accents:
+                    positions.append((x, y))
                 (left if x < w / 2 else right).append(brightness(pixel))
     if not visible:
         raise ValueError("The reference is fully transparent. Choose a visible illustration.")
     if len(foreground) < max(4, len(visible) * .003):
         # A swatch or tightly cropped photograph is still a usable color reference.
         foreground = visible
-        top = bottom = (243, 245, 244)
+        positions.clear()
+        # Studio may use this patch exclusively for the canvas. Preserve the
+        # measured endpoints until the chosen roles are known.
+        if not accents:
+            top = bottom = (243, 245, 244)
     levels = sorted(brightness(c) for c in foreground)
     lo, mid, hi = (quantile(levels, p) for p in (.05, .50, .95))
     balance = 0
@@ -145,11 +157,59 @@ def _measure(image, image_module, *, accents=False):
         light_balance=round(balance, 4), algorithm="palette_v1",
     )
     if accents:
+        profile.update(cues if positions else {"mask": "swatch"})
+        profile["algorithm"] = "studio_v2"
         profile["accents"] = _accents(foreground, profile["palette"], len(visible))
+        # Keep flat swatches useful for color without inventing a framing cue.
+        if len(positions) >= 16:
+            widths = []
+            for values, length in zip(zip(*positions), (w, h)):
+                values = sorted(values)
+                widths.append((quantile(values, .99) - quantile(values, .01) + 1) / length)
+            if min(widths) > .02 and profile["mask"] != "ambiguous":
+                profile["span"] = [round(v, 4) for v in widths]
+                interior = solidity(mask, widths)
+                if interior is not None:
+                    profile["interior"] = interior
+                profile["silhouette_aspect"] = round(w * widths[0] / (h * widths[1]), 4)
+            # Measure contrast at short distances within the visible subject.
+            indexed = dict(zip(positions, map(brightness, foreground)))
+            edges = [abs(level - indexed[n]) for (x, y), level in indexed.items()
+                     for n in ((x + 1, y), (x, y + 1)) if n in indexed]
+            if edges:
+                profile["detail"] = round(sum(d > 14 for d in edges) / len(edges), 4)
     return profile
 
 
-def analyze(path, *, accents=False):
+def region_box(region, size):
+    """Convert a top-left relative selection into an inward-rounded pixel box."""
+    if (not isinstance(region, list) or len(region) != 4
+            or not all(type(v) in (int, float) and 0 <= v <= 1 for v in region)):
+        raise ValueError("Select a rectangular area inside the reference.")
+    x, y, width, height = region
+    if x + width > 1 + 1e-12 or y + height > 1 + 1e-12:
+        raise ValueError("Select a rectangular area inside the reference.")
+    w, h = size
+    box = (math.ceil(x * w - 1e-8), math.ceil(y * h - 1e-8),
+           math.floor((x + width) * w + 1e-8), math.floor((y + height) * h + 1e-8))
+    if box[2] > w or box[3] > h or min(box[2] - box[0], box[3] - box[1]) < 4:
+        raise ValueError("Select at least 4 × 4 pixels inside the reference.")
+    return box
+
+
+def clean_png(image):
+    """Encode an already oriented raster for sharing. Never include hidden RGB or metadata."""
+    if image.mode not in ("RGB", "RGBA"):
+        image = image.convert("RGBA")
+    if image.mode == "RGBA" and image.getextrema()[3][0] == 0:
+        image.paste((0, 0, 0, 0), mask=image.getchannel("A").point(lambda a: 255 if a == 0 else 0))
+    image.info.clear()
+    output = BytesIO()
+    image.save(output, format="PNG")
+    return output.getvalue()
+
+
+def analyze(path, *, accents=False, region=None):
     """Read one bounded raster, account for orientation, strip metadata for transport."""
     try:
         from PIL import Image, ImageOps
@@ -171,13 +231,13 @@ def analyze(path, *, accents=False):
             image = ImageOps.exif_transpose(raw).convert("RGBA")
     except (Image.DecompressionBombError, OSError, SyntaxError) as exc:
         raise ValueError("Invalid reference. Choose a readable PNG, JPEG or WebP image.") from exc
+    if region is not None:
+        image = image.crop(region_box(region, image.size))
     image.thumbnail((768, 768), Image.Resampling.LANCZOS)
-    image.info.clear()
-    thumb = BytesIO()
-    image.save(thumb, format="PNG")
+    thumb = clean_png(image)
     profile = _measure(image, Image, accents=accents)
     profile["sha256"] = hashlib.sha256(payload).hexdigest()
-    return Reference(profile, thumb.getvalue())
+    return Reference(profile, thumb)
 
 
 def difference(target, observed):

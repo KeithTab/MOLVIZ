@@ -32,6 +32,16 @@ def main(argv=None):
             if embedded and "--" in sys.argv
             else sys.argv[1:]
         )
+    if argv and argv[0] == "batch":
+        if embedded:
+            raise ValueError("Run a batch in the host environment.")
+        from molviz.desktop.studies import main as batch_main
+        return batch_main(argv[1:])
+    if argv and argv[0] == "mcp":
+        if embedded:
+            raise ValueError("Start the MCP server outside Blender.")
+        from molviz.external_agent.launch import main as mcp_main
+        return mcp_main(argv[1:])
     if argv and argv[0] in ("agent", "mine", "compose", "ai"):
         if embedded:
             raise ValueError("Run planning and mining on the host.")
@@ -56,6 +66,8 @@ def main(argv=None):
     parser.add_argument("--version", action="version",
                         version="MOLVIZ " + json.loads(TAURI_CONFIG.read_bytes())["version"])
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("batch", help="Apply one local study to multiple structures, with independent framing")
+    sub.add_parser("mcp", help="Prepare an external AI Studio project or start the local MCP server")
     render = sub.add_parser("render")
     render.add_argument("--recipe", required=True)
     render.add_argument("--pdb")

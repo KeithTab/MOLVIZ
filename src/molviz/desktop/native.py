@@ -18,7 +18,7 @@ def launch(*, setup=None):
     from anyio.from_thread import start_blocking_portal
     from pytauri import Commands
     from pytauri.ipc import InvokeException
-    from pytauri_plugins import dialog
+    from pytauri_plugins import clipboard_manager, dialog
     from pytauri_wheel.lib import builder_factory, context_factory
     from .workbench import Workbench
 
@@ -37,9 +37,10 @@ def launch(*, setup=None):
             "recipe",
             "model_config",
             "model_catalog",
+            "mcp_setup",
             "start",
             "cancel",
-            "status",
+            "status", "activity",
             "inspect",
         )
     }
@@ -55,7 +56,7 @@ def launch(*, setup=None):
 
     with start_blocking_portal("asyncio") as portal:
         options = dict(
-            invoke_handler=commands.generate_handler(portal), plugins=[dialog.init()]
+            invoke_handler=commands.generate_handler(portal), plugins=[dialog.init(), clipboard_manager.init()]
         )
         if setup:
             options["setup"] = setup

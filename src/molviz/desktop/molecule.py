@@ -5,9 +5,10 @@ from dataclasses import dataclass
 import numpy as np
 
 from molviz.structures import load_structure
+from molviz.structures.sources import file_version
 from molviz.geometry import backbone_rings
 from molviz.geometry.backend import sweep_arrays
-from molviz.geometry.projects import adjacent, nucleotides
+from molviz.geometry.projects import adjacent
 
 CHAIN_COLORS = [
     (80, 197, 186),
@@ -78,17 +79,11 @@ def sphere():
     return unit.reshape(-1, 3), np.asarray(triangles(quads))
 
 
-def file_version(path):
-    """Identify a coordinate or map file before loading or reusing it."""
-    stat = path.stat()
-    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
-
-
 class Molecule:
-    def __init__(self, path, spec):
+    def __init__(self, path, spec, *, studio=False):
         self.path = path
         self.version = file_version(path)
-        s = load_structure(path, spec, allow_dna=True)
+        s = load_structure(path, spec, allow_dna=True, allow_untraced=studio)
         if self.version != file_version(path):
             raise ValueError("The structure changed during import. Reload the file.")
         self._load(s)
@@ -98,7 +93,8 @@ class Molecule:
         """View the original coordinate frame without reopening the input file."""
         from molviz.structures import Atom, Structure
 
-        atoms = [Atom(*row) for row in data["atoms"]]
+        modified = set(data.get("modified_serials", ()))
+        atoms = [Atom(*row, modified=row[0] in modified) for row in data["atoms"]]
         residues = {a.residue: a for a in atoms if not a.hetero and a.name == "CA"}
         chains = tuple(dict.fromkeys(a.chain for a in residues.values()))
         points = np.array([a.xyz for a in atoms])
@@ -112,7 +108,7 @@ class Molecule:
         self.structure = s
         self.segments = list(s.segments(4.6))
         self.dna_segments = []
-        self.dna = [r["C4'"] for r in nucleotides(s.atoms)]
+        self.dna = [a for a in s.atoms if not a.hetero and a.name in ("C4'", "C4*")]
         dna_segment = []
         for atom in self.dna:
             if not dna_segment or not adjacent(dna_segment[-1], atom, 8.5):
@@ -123,7 +119,9 @@ class Molecule:
         self.ligands = [
             a for a in s.atoms if a.hetero and a.resname not in ("HOH", "WAT", "DOD")
         ]
-        self.anchors = list(s.residues.values()) + self.dna + self.ligands
+        traced = {a.chain for a in (*s.residues.values(), *self.dna)}
+        self.untraced = [a for a in s.atoms if not a.hetero and a.chain not in traced]
+        self.anchors = list(s.residues.values()) + self.dna + self.ligands + self.untraced
         self.points = np.array([a.xyz for a in self.anchors])
 
         self.mesh = self.guide()
@@ -180,7 +178,7 @@ class Molecule:
                 if palette:
                     tint = np.repeat([palette[i] for i in bands], sides, axis=0)
                 add(verts, tris, tint)
-        ligands = self.ligands
+        ligands = self.ligands + self.untraced
         if representation is not None:
             ligands = s.ligand_atoms(representation["ligand"], representation.get("ligand_atom"))
         positions = {a.serial: np.array(a.xyz) for a in ligands}

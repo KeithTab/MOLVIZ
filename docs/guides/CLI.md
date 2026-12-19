@@ -1,6 +1,6 @@
 # Command-line guide
 
-Examples use `molviz` from the active project environment. For a [downloaded AppImage](DESKTOP.md#standalone-linux-executable), replace `molviz` with `./MOLVIZ-Studio-1.2.0-linux-x86_64.AppImage --cli` or the corresponding Lite executable followed by `--cli`. For local builds, the shorter `./dist/current/MOLVIZ-Studio.AppImage --cli` also works.
+Examples use the `molviz` command from the active Linux environment. With the [v1.3.1 AppImage](https://github.com/KeithTab/MOLVIZ/releases/tag/v1.3.1), replace `molviz` with `./MOLVIZ-Studio-1.3.1-linux-x86_64.AppImage --cli` or the corresponding Lite command. For a local build, use `./dist/current/MOLVIZ-Studio.AppImage --cli`. Check `--cli --version` before running the examples.
 
 Run the source verification commands and examples that reference `src/` from the checkout root. Bundled structures accept filenames, and presets accept IDs. Explicit user files take precedence over matching bundled names. Older paths such as `assets/1MBO.pdb` and `recipes/hero_v1.json` still resolve in the CLI.
 
@@ -11,11 +11,43 @@ Run the source verification commands and examples that reference `src/` from the
 | `molviz render` | Compile a preset or an existing JSON recipe with the local engine. |
 | `molviz compose` | Create an editable v2 recipe from a brief or measured image appearance. |
 | `molviz agent` | Select or edit recipes with local rules or configured model roles. |
-| `molviz ai` | Ask a model to create Blender Python from the selected molecular input. Re-render or reuse an accepted program locally. |
+| `molviz ai` | Generate an editable Blender program locally with `--quick` or use a configured model. Rebuild, refine or export from a previous version. |
+| `molviz mcp` | [Prepare a project for an external agent](MCP.md#prepare-a-project-without-the-desktop), serve it over stdio, authorize a reviewed version or revoke a grant. |
+| `molviz batch` | Apply shared appearance cues across local files. Each input has its own saved preview and camera. |
 
 ## Direct Blender Python
 
-Use Blender 5.3 and Bubblewrap on Linux. For the CLI configuration, supply a planner role with a fixed model ID or a discovery policy. The [AI Studio walkthrough](AI_STUDIO.md#command-line) includes a complete local service example and explains where scripts run.
+Use Blender 5.3 and Bubblewrap on Linux. The following commands create local designs without a model. Pass an empty or new output directory for each design. Use `--preview-only` to stop before the full render.
+
+```bash
+molviz ai --quick --input 1MBO --form surface --ink --reveal-hetero \
+    --reference src/molviz/evaluation/golden/figure_chains_v1.png \
+    --resolution 1280 720 --samples 8 --preview-only --out figures/proof
+molviz ai --restyle figures/proof --version-id v01 --form ribbon \
+    --preview-only --out figures/rebuilt
+molviz ai --export figures/proof --version-id v01 \
+    --resolution 1920 1080 --samples 16 --out figures/selected
+```
+
+The `--form` choices are `auto`, `ribbon`, `surface` and `atoms`. A density map uses its own contour. Add `--ink` to `ai --quick`, `ai --restyle` or `batch` for flatter pigments and view-dependent dark edges. For a surface, `--reveal-hetero` can expose up to four multi-atom groups through a transparent window. A missing group leaves the original surface intact. Restyling starts with saved coordinates and newly supplied appearance cues. Reuse runs the existing program against new coordinates.
+
+### Sample a reference
+
+Use `--reference-spec regions.json` with `ai`, `batch` or `mcp prepare`. The file contains an array of samples. Paths are relative to the spec. Crops use normalized `[left, top, width, height]` after orientation, starting at the upper left. Studio rounds boundaries inward to whole pixels. Each area must contain at least 4 × 4 pixels.
+
+```json
+[
+  {"path": "illustration.png", "region": [0, 0, 0.5, 1], "roles": ["palette"], "target_chain": "A"},
+  {"path": "illustration.png", "region": [0.5, 0, 0.5, 1], "roles": ["palette"], "target_chain": "B"},
+  {"path": "illustration.png", "roles": ["lighting", "material", "background"]}
+]
+```
+
+Use `molviz ai --quick --input 1LZH --reference-spec regions.json --preview-only --out figures/regions` with an image beside the spec. The three-sample limit includes any repeated `--reference` arguments. The full set of roles is `palette`, `material`, `representation`, `lighting`, `background`, `depth` and `framing`. Only the first three can target a chain. For a flat canvas patch choose only `background`. A swatch that also supplies the palette is treated as a pigment. Select `representation` to use shape and surface relief cues. A spec cannot grant permission to share an image.
+
+### Model workflow
+
+Supply a planner role with a fixed model ID or a discovery policy. See [AI Studio](AI_STUDIO.md#command-line) for a local service example. Set `--review --rounds 3 --calls 6` for up to three design and critique pairs. Add `--detail-review` to allow a native crop in the final scheduled critique. Use `--preview-only` if a person should choose the version before export.
 
 ```bash
 molviz ai --input 1MBO --model-config models.json --out figures/first \
@@ -32,6 +64,16 @@ molviz ai --export figures/first --version-id v01 --out figures/large \
 - Choose one of `--refine`, `--reuse` or `--export` with a prior AI output directory and `--version-id`. Refinement needs a model and a new instruction or reference. Reuse requires a new input. Reuse and export make zero model calls.
 - For a failed initial design with an archived script, use `molviz ai --recover figures/failed/rejected-01.txt --out figures/recovered`. Review the text first. This verifies the original input and validates the script again using the current policy, with zero API calls. [Recovery limits](AI_STUDIO.md#retry-a-failed-design-locally)
 - Use a different empty output directory for each run. `session.json` records the selected version, request history and output details. `final/` contains `render.png`, `scene.blend`, `program.py`, scene metadata and provenance. The program relies on Studio's data bindings.
+
+## Batch studies
+
+```bash
+molviz batch --input src/molviz/resources/structures/{1MBO.pdb,1AKI.cif,1LMB.pdb} \
+    --reference src/molviz/evaluation/golden/hero_v1.png \
+    --form auto --resolution 1280 720 --out figures/batch
+```
+
+Select 1–64 distinct local files and up to three whole-scene samples. Each project uses model 1, all chains and its own framing. The `--out` directory is a Library workspace. The command prints project paths and statuses, continues past a failed worker, and exits with a failure status if any item failed. Use `--export` to request full renders in addition to the default previews. For maps, pass `--isovalue` and `--stride`. **Ctrl+C** cancels the remaining work and preserves completed results.
 
 ## Compose a design
 
@@ -71,7 +113,7 @@ For another map, set data.isovalue in a copy of density_model_v1.json using the 
 Both Linux AppImages support `--version` and `--runtime-info`. The latter prints the edition, host geometry implementation and default Blender path. A saved desktop preference can select a different Blender executable for jobs.
 
 ```bash
-./MOLVIZ-Studio-Lite-1.2.0-linux-x86_64.AppImage --runtime-info
+./MOLVIZ-Studio-Lite-1.3.1-linux-x86_64.AppImage --runtime-info
 MOLVIZ_GEOMETRY=python molviz render --recipe hero_v1 --pdb 1MBO --preview --out out/portable
 ```
 
@@ -170,6 +212,8 @@ molviz mine --text src/molviz/resources/templates/IMPORT_METHOD.md --template he
 ```
 
 ## Verification
+
+Run `python -m molviz.evaluation.studio_matrix --out out/studio-matrix` in the project environment for 15 offline AI Studio checks. Choose a new directory. [Method, evidence and limitations](../development/STUDIO_VALIDATION.md).
 
 ```bash
 .tools/blender-5.3.0-linux-x64/5.3/python/bin/python3.13 src/molviz/evaluation/map_checks.py

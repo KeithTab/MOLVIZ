@@ -7,6 +7,8 @@ import bmesh
 import bpy
 import numpy as np
 
+from parts import anchor_width, single_chain, surface_profile, tag
+
 
 def _vector(point):
     return getattr(point, "xyz", point)
@@ -97,13 +99,14 @@ def add_spheres(name, centers, radius, material, subdivisions=2):
     """One smooth mesh per material. Centers may be atom records or position vectors."""
     if type(subdivisions) is not int or not 1 <= subdivisions <= 4:
         raise ValueError("Use sphere subdivisions from 1 to 4.")
+    centers = list(centers)
     coords = np.array([tuple(_vector(c)) for c in centers], dtype=np.float32)
     if not len(coords):
         return None
     template = _unit("sphere", subdivisions)
     _check_size(len(coords), len(template[0]))
     vertices = coords[:, None, :] + template[0] * _radii(radius, len(coords))
-    return _batch(name, vertices, template, material)
+    return tag(_batch(name, vertices, template, material), "atoms", single_chain(centers))
 
 
 def add_bonds(name, pairs, radius, material, segments=12):
@@ -130,21 +133,26 @@ def add_bonds(name, pairs, radius, material, segments=12):
     axes = np.stack((x, y, delta[mask]), axis=1)
     axes[:, :2] *= _radii(radius, len(endpoints))[mask]
     vertices = template[0] @ axes + endpoints[mask].mean(axis=1)[:, None, :]
-    return _batch(name, vertices, template, material)
+    return tag(_batch(name, vertices, template, material), "bonds")
 
 
-def add_surface(name, centers, material, spacing=.75, sigma=1.05, level=.5):
+def add_surface(name, centers, material, spacing=.75, sigma=1.05, level=.5, relief=0.):
     """A smooth, approximate Gaussian envelope of selected atomic positions."""
     from geometry.backend import EnvelopeBudgetError, backend_name, envelope
 
+    centers = list(centers)
     points = [tuple(_vector(c)) for c in centers]
     if not points:
         return None
+    adapted = anchor_width(centers) if sigma is None else None
+    if sigma is None:
+        sigma = adapted or 1.08
     if not (.25 <= spacing <= 8 and .1 <= sigma <= 8 and 0 < level <= 20):
         raise ValueError("Use spacing 0.25–8, sigma 0.1–8 and a positive surface level up to 20.")
     while True:
+        width, threshold = surface_profile(sigma, level, spacing, relief, sparse=adapted is not None)
         try:
-            vertices, faces = envelope(points, spacing, sigma, level)
+            vertices, faces = envelope(points, spacing, width, threshold)
             break
         except EnvelopeBudgetError:
             if spacing >= 8:
@@ -156,7 +164,12 @@ def add_surface(name, centers, material, spacing=.75, sigma=1.05, level=.5):
     mesh.from_pydata(vertices, [], faces)
     mesh.polygons.foreach_set("use_smooth", np.ones(len(faces), dtype=bool))
     obj = _link(name, mesh, material)
-    obj["molviz_envelope"] = [float(spacing), float(sigma), float(level)]
+    tag(obj, "surface", single_chain(centers))
+    if adapted:
+        obj["molviz_anchor_width"] = adapted
+    if width < sigma:
+        obj["molviz_relief"] = float(relief)
+    obj["molviz_envelope"] = [float(spacing), float(width), float(threshold)]
     print(f"[MOLVIZ] Gaussian envelope ({backend_name()}), {spacing:g} Å grid, {len(faces)} faces", flush=True)
     return obj
 

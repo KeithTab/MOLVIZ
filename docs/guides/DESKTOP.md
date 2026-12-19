@@ -1,6 +1,6 @@
 # MOLVIZ Studio
 
-MOLVIZ Studio on Linux uses Tauri 2 through PyTauri, React, Radix Themes and Three.js. It opens on the editable viewpoint of the bundled myoglobin structure. Switch between **Local Studio**, **AI Studio** and **Library** from the top bar. **Tools** contains Brief planner, Method mining and Evaluation. The gear opens Workspace settings. The lower bar reports the detected Blender version and NVIDIA memory use when available. Its theme button switches between light and dark modes.
+MOLVIZ Studio on Linux uses Tauri 2 through PyTauri, React, Radix Themes and Three.js. It opens on the editable viewpoint of the bundled myoglobin structure. Switch between **Local Studio**, **AI Studio** and **Library** from the top bar. **Tools** contains Batch studies, Brief planner, Method mining and Evaluation. The gear opens Workspace settings. The lower bar reports the detected Blender version and NVIDIA memory use when available. Its theme button switches between light and dark modes.
 
 Drag the side dividers to fit your display. Double-click one to restore its width, use arrow keys when it has focus or click the collapse buttons to give the center panel more space. Narrow screens open with fewer panels. The last split widths are saved locally.
 
@@ -8,20 +8,18 @@ Drag the side dividers to fit your display. Double-click one to restore its widt
 
 ## Standalone Linux executable
 
-Download one executable from the [v1.2.0 release](https://github.com/KeithTab/MOLVIZ/releases/tag/v1.2.0).
+Download one AppImage and [`SHA256SUMS`](https://github.com/KeithTab/MOLVIZ/releases/download/v1.3.1/SHA256SUMS) from [MOLVIZ Studio 1.3.1](https://github.com/KeithTab/MOLVIZ/releases/tag/v1.3.1). Choose [Studio](https://github.com/KeithTab/MOLVIZ/releases/download/v1.3.1/MOLVIZ-Studio-1.3.1-linux-x86_64.AppImage) for a single file with Blender 5.3.0 or [Studio Lite](https://github.com/KeithTab/MOLVIZ/releases/download/v1.3.1/MOLVIZ-Studio-Lite-1.3.1-linux-x86_64.AppImage) for an [existing Blender 5.3 installation](#studio-lite).
 
-- [**Studio**](https://github.com/KeithTab/MOLVIZ/releases/download/v1.2.0/MOLVIZ-Studio-1.2.0-linux-x86_64.AppImage) includes Blender 5.3.0. It is the easiest option for a new installation.
-- [**Studio Lite**](https://github.com/KeithTab/MOLVIZ/releases/download/v1.2.0/MOLVIZ-Studio-Lite-1.2.0-linux-x86_64.AppImage) uses an [existing Blender 5.3 installation](#studio-lite).
-
-Both editions include CPython 3.12, Pillow, NumPy, Tauri, GTK 3, WebKitGTK 4.1, the density reader, presets and offline structures. In the file properties, enable execution and double-click the file from a Linux desktop or WSLg.
-
-To verify the standalone download and launch it from a terminal, save [SHA256SUMS](https://github.com/KeithTab/MOLVIZ/releases/download/v1.2.0/SHA256SUMS) beside the AppImage and run these commands in the download directory. Check that the reported filename matches the executable and that its result is `OK`.
+Both editions include CPython 3.12, Pillow, NumPy, Tauri, GTK 3, WebKitGTK 4.1, the density reader, MCP server, presets and offline structures. In the file properties, enable execution and double-click the file from a Linux desktop or WSLg. To launch Studio from a terminal, run these commands in the download directory. For Lite, substitute the Lite filename on the first line.
 
 ```bash
+studio=./MOLVIZ-Studio-1.3.1-linux-x86_64.AppImage
 sha256sum --check --ignore-missing SHA256SUMS
-chmod +x MOLVIZ-Studio-1.2.0-linux-x86_64.AppImage
-./MOLVIZ-Studio-1.2.0-linux-x86_64.AppImage
+chmod +x "$studio"
+"$studio"
 ```
+
+When upgrading, keep the executable in a persistent folder. If an MCP client points directly at an older filename, [register the new path](MCP.md#connect-once) and restart the client.
 
 The release targets x86_64 graphical Linux with glibc 2.35 or later. The host supplies a display, fonts and graphics drivers. WSL2 uses WSLg for the window. Bundled inputs support offline rendering. Fetching a new accession and using a remote model still require their respective services.
 
@@ -30,12 +28,12 @@ With FUSE available, the AppImage runtime mounts the bundled files. On a system 
 Pass `--version` to check the release, `--runtime-info` to inspect the edition and default Blender path, or `--cli` to use the embedded command-line tools. For example, this preview uses the included coordinates and Blender.
 
 ```bash
-./MOLVIZ-Studio-1.2.0-linux-x86_64.AppImage --cli render --recipe hero_v1 --pdb 1ORC --preview --out ./portrait
+./MOLVIZ-Studio-1.3.1-linux-x86_64.AppImage --cli render --recipe hero_v1 --pdb 1ORC --preview --out ./portrait
 ```
 
 ### Studio Lite
 
-Use `./MOLVIZ-Studio-Lite-1.2.0-linux-x86_64.AppImage` to reuse a local Blender 5.3 installation for rendering, evaluation and opening saved scenes. Lite shares Studio's interface, CLI, structure examples, presets, reference analysis, C++ geometry and MRC reader. It runs without a separate Conda environment and never downloads Blender in the background.
+Use `./MOLVIZ-Studio-Lite-1.3.1-linux-x86_64.AppImage` to reuse a local Blender 5.3 installation for rendering, evaluation and opening saved scenes. Lite shares Studio's interface, CLI, structure examples, presets, reference analysis, C++ geometry and MRC reader. It runs without a separate Conda environment and never downloads Blender in the background.
 
 Open **Workspace settings → Blender executable** and choose the executable file. The desktop saves this preference for future jobs. A blank field uses the default. The CLI reads the default directly.
 
@@ -50,7 +48,7 @@ To reuse the Blender installation from a configured checkout, run the following 
 data_home="${XDG_DATA_HOME:-$HOME/.local/share}/MOLVIZ"
 mkdir -p "$data_home"
 ln -sT "$PWD/.tools/blender-5.3.0-linux-x64" "$data_home/blender-5.3"
-./MOLVIZ-Studio-Lite-1.2.0-linux-x86_64.AppImage --runtime-info
+./MOLVIZ-Studio-Lite-1.3.1-linux-x86_64.AppImage --runtime-info
 ```
 
 Use the standalone AppImage to transfer Studio to a computer without Blender. It includes all Cycles CPU, CUDA and OptiX paths exposed by Studio, and supports EEVEE. It omits AMD HIP device kernels, the HIP denoiser and several external development and interchange bindings. Use a full Blender installation for independent add-on or USD Python development. [Package contents and measurements](../development/PERFORMANCE.md)
@@ -154,22 +152,23 @@ In **Run output**, select a v2 `recipe.json`. **Use recipe in studio** checks th
 
 ## AI Studio
 
-For a model-authored scene, click **AI Studio** or select **Open in AI Studio** on the Local Studio project panel. The latter copies the coordinate view and output size. AI Studio creates an independent scene without loading the current preset. It can also display an interactive contour guide for a density map.
+Click **AI Studio** or **Open in AI Studio** in the Local Studio project panel. The latter brings across the coordinate view and output size. Choose the author for this job in the right panel.
 
-1. Select a planner in **Set up model**. Local OpenAI-compatible servers and supported remote providers use the same settings form.
-2. Choose a structure, compose the guide and press **B** for a broadside view if its branches overlap. Enable **Lock 3D camera** if the output needs that pose.
-3. Write a brief or add a reference. For a vision model, choose whether to share reference thumbnails and rendered previews. Both switches start off. Set **API calls**, **Minutes**, **Samples** and the output resolution before selecting **Start design**.
-4. Watch the right panel for progress. Inspect **Preview**, **Compare** or **Code** and select a version to refine. Use **Blender** to open a scene, or **Save** to copy the selected file.
-5. Star a version to find it in **Library → Saved scripts**. Use the version menu to render the selected scene, apply a script to a new input or transfer the measured palette and lighting into a local recipe. These three actions do not require a model.
+- **Quick** creates a local study from the coordinates and up to three image samples. No service or API key is required. Use **Scene · All channels** under the reference to crop, narrow the channels or assign a chain. Keep **Review before export** on and click **Create local preview**.
+- **Model** uses a planner configured under **Workspace settings → Model services**. Describe the figure in the brief. Reference thumbnails, preview critique and an optional native detail crop have separate controls.
+- **MCP** gives a prepared project ID to an external client. Choose **Prepare project** and then **Start Codex** if the CLI is available, or **Copy instructions** for a connected client. [MCP walkthrough](MCP.md).
 
-Read the [illustrated AI Studio guide](AI_STUDIO.md) for sharing rules, version handling, the execution boundary, scientific limitations and command-line examples.
+Use **Camera suggestions** for a full view or an appropriate close-up. Moving the guide enables **Lock 3D camera**. A reference cannot replace a locked camera. In **Preview** you can inspect a **Detail**, review the **Preview report** or select **Edit color** and click the surface or background. Choose a version and click **Export** to render it at output resolution. [AI Studio walkthrough](AI_STUDIO.md).
+
+For several local structures, choose **Tools → Batch studies**. Add files, a shared reference if desired, and an output size. Start with previews and open each completed card for local edits. [Batch instructions](AI_STUDIO.md#batch-studies).
 
 ## Workflows
 
 | Workspace | Inputs and controls | Outputs |
 |---|---|---|
 | Local Studio | Select a visual preset or load a custom JSON recipe in the editor. Choose coordinates or a map by file or accession. Adjust engine, device, samples and output size. The JSON editor exposes camera, material, selection, resolution and density fields. | Preview or full PNG, editable Blender scene, scene manifest and provenance |
-| AI Studio | Combine a structure with a brief or references. Let a model author a Blender scene and optionally review the previews. | Versioned Python, PNGs, Blender projects and a session record |
+| AI Studio | Import coordinates or a contour, add reference samples, choose a view and use Quick, Model or MCP. | Versioned Python, PNGs, Blender projects and a session record |
+| Tools → Batch studies | Select 1–64 local structures with a shared appearance and per-input framing. | Independent editable AI Studio projects |
 | Tools → Brief planner | Enter an English or Chinese brief, an optional structure, up to three rounds and model roles. **Settings → Model services** accepts a separate provider, model, endpoint and API key for the planner and critic. It can import the existing role JSON format. | Round previews, audit events, selected recipe, final render and Blender scene |
 | Tools → Method mining | Select a method note, registered source URL, template recipe and optional structure. The example note is preloaded. | Candidate recipe, visual preview, editable scene and a line-referenced method record |
 | Tools → Evaluation | Choose recipe regression, composition regression, first-pass review or bilingual retrieval. First-pass review also accepts assignment, primary rating and human rating files. | JSON report and the suite's retained evidence |
@@ -187,7 +186,7 @@ The **Figure** tab shows the output filename and pixel dimensions. Click the ren
 
 Open **Workspace settings → Model services** and choose a provider for **Planner** or **Image critic**. In either role, click the arrow beside **Model ID** or **Endpoint** to pick a suggestion, or type directly into the field. With the cursor in a field, press **↓** to open its menu, **Enter** to select or **Esc** to dismiss it. Select **Save settings** to use the choices in future runs.
 
-The model configuration is shared. **AI Studio** requests Blender Python and can ask the image critic for a structured review. When review is enabled without a separate critic, the planner handles the review. The default **Local rules** planner works only in the recipe workflows.
+The model configuration is shared by internal workflows. **AI Studio → Model** requests Blender Python and can ask the image critic for a structured review. When review is enabled without a separate critic, the planner handles the review. The default **Local rules** planner works only in the recipe workflows.
 
 The following example uses **Tools → Brief planner** for a recipe-based design. For generated code, follow [AI Studio](AI_STUDIO.md#first-design).
 
@@ -243,9 +242,9 @@ The public checkout includes the compiled React interface in `src/molviz/desktop
 .conda/molviz/bin/python packaging/build_bundle.py
 ```
 
-Local builds use the short launchers under `dist/current/`. To transfer an executable to another machine, copy the versioned AppImage from `dist/archive/v1.2.0/`. The short names are relative links.
+Local builds use the short launchers under `dist/current/`. To transfer an executable to another machine, copy the versioned AppImage from `dist/archive/v1.3.1/`. The short names are relative links.
 
-The native test uses an isolated workspace. Pass **--layout-only** to the source test for an interaction and window-size check without Blender jobs. The full check tests AI Studio chain selection, a density guide and permission resets using simulated catalog entries. It imports a coordinate file in the real webview, adjusts its camera, creates a custom profile, rewires a material, runs both planning modes and checks previews, full-resolution output, history and cancellation. Run it in a graphical session or under Xvfb.
+The native test uses an isolated workspace. Pass `--layout-only` to the source test for window and interaction checks without Blender. Use `--study-only` to exercise the local reference, detail, edit, approval and batch workflow. The full check tests AI Studio chain selection, camera locking when adding a reference, a density guide and permission resets using simulated catalog entries. It imports a coordinate file in the real webview, adjusts its camera, creates a custom profile, rewires a material, runs both planning modes and checks previews, full-resolution output, history and cancellation. Run it in a graphical session or under Xvfb.
 
 ```bash
 .conda/molviz/bin/python -m molviz.evaluation.tauri_smoke --layout-only --out /tmp/molviz-layout
