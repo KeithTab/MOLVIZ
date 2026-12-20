@@ -100,7 +100,7 @@ def _cif_rows(stream, *, secondary=False):
     while token:
         if token != ("loop_", False):
             category = token[0].partition(".")[0].lower()
-            if secondary and not token[1] and category in _RANGES:
+            if not token[1] and (category == "_chem_comp_bond" or secondary and category in _RANGES):
                 row = {}
                 while token and not token[1] and token[0].lower().startswith(category + "."):
                     key = token[0].partition(".")[2].lower()
@@ -143,6 +143,7 @@ def _cif_rows(stream, *, secondary=False):
 
 def _cif_selection(path, spec, annotations=None):
     atoms, templates = {}, defaultdict(list)
+    order_codes = {"SING": 1, "DOUB": 2, "TRIP": 3, "AROM": 4}
 
     def field(row, *keys, default=""):
         return next(
@@ -155,7 +156,9 @@ def _cif_selection(path, spec, annotations=None):
                 annotations.cif(category, row)
                 continue
             if category == "_chem_comp_bond":
-                templates[row["comp_id"]].append((row["atom_id_1"], row["atom_id_2"]))
+                if all(key in row for key in ("comp_id", "atom_id_1", "atom_id_2")):
+                    code = field(row, "value_order", default="SING").upper()
+                    templates[row["comp_id"]].append((row["atom_id_1"], row["atom_id_2"], order_codes.get(code, 0)))
                 continue
             chain = field(row, "auth_asym_id", "label_asym_id")
             alt = field(row, "label_alt_id")
@@ -186,7 +189,7 @@ def _cif_selection(path, spec, annotations=None):
                     field(row, "label_asym_id"),
                     het and not modified,
                     row["type_symbol"].upper(),
-                    coords, modified,
+                    coords, modified, int(seq) if seq.isdigit() and int(seq) > 0 else None,
                 )
             except (KeyError, ValueError) as exc:
                 raise ValueError(
@@ -201,15 +204,19 @@ def _cif_selection(path, spec, annotations=None):
     for atom in atoms.values():
         if atom.hetero or atom.modified:
             groups[atom.residue, atom.resname][atom.name] = atom.serial
-    bonds = set()
+    bonds = {}
     for (_, resname), members in groups.items():
-        for a, b in templates[resname]:
+        for a, b, order in templates[resname]:
             if a in members and b in members and a != b:
-                bonds.add(tuple(sorted((members[a], members[b]))))
+                pair = tuple(sorted((members[a], members[b])))
+                bonds[pair] = order if bonds.get(pair, order) == order else 0
     return atoms, bonds
 
 
-def load_structure(path, spec, *, allow_dna=False, allow_untraced=False):
+def load_structure(path, spec, *, allow_untraced=False):
+    if spec["source"] == "mol":
+        from .conformers import load_conformer
+        return load_conformer(path, spec)
     if spec["source"] == "map":
         return load_map(path, spec)
     reader = _cif_selection if spec["source"] == "mmcif" else _pdb_selection
@@ -218,13 +225,8 @@ def load_structure(path, spec, *, allow_dna=False, allow_untraced=False):
     backbone = [a for a in atoms.values() if not a.hetero and a.name == "CA"]
     references = backbone
     if not references:
-        sugars = [a for a in atoms.values() if not a.hetero and a.name in ("C4'", "C4*")
-                      and (allow_dna or a.resname in ("DA", "DC", "DG", "DT"))]
-        if sugars and not allow_dna:
-            raise ValueError("DNA-only selection. Choose the DNA base rails recipe (bj_dna_v1) to render it.")
-        references = sugars
+        references = [a for a in atoms.values() if not a.hetero and a.name in ("C4'", "C4*")]
     if not references and allow_untraced:
-        # Studio can draw atom-only inputs. Recipes with backbone requirements stay strict.
         references = [a for a in atoms.values() if not (a.hetero and a.resname in {"HOH", "WAT", "DOD"})]
         if not references:
             raise ValueError("No non-water atoms in this selection. Check the model, chain and altloc.")
@@ -239,52 +241,14 @@ def load_structure(path, spec, *, allow_dna=False, allow_untraced=False):
         raise ValueError("Duplicate atom serials in selected PDB model")
     residues = {a.residue: a for a in selected if not a.hetero and a.name == "CA"}
     axes = list(zip(*(a.xyz for a in selected)))
+    edges = sorted(b for b in bonds if set(b) <= ids)
+    chemistry = {"bond_orders": [bonds[b] for b in edges]} if isinstance(bonds, dict) and edges else {}
     return Structure(
         selected,
         residues,
         tuple(dict.fromkeys(a.chain for a in references)),
-        sorted(b for b in bonds if set(b) <= ids),
+        edges,
         (tuple(map(min, axes)), tuple(map(max, axes))),
         center,
-        secondary=annotations.resolve(backbone),
+        secondary=annotations.resolve(backbone), chemistry=chemistry,
     )
-
-
-def load_recipe_structure(path, recipe):
-    spec = recipe["data"]
-    rep = recipe["represent"]
-    structure = load_structure(path, spec, allow_dna=rep.get("project") == "dna_rails")
-    if rep.get("project") != "deposited_ensemble":
-        return structure
-    structure.conformers = {}
-    with Path(path).open(encoding="utf8") as stream:
-        if spec["source"] == "mmcif":
-            models = set()
-            for category, row in _cif_rows(stream):
-                if category == "_atom_site":
-                    value = row.get("pdbx_pdb_model_num")
-                    models.add(1 if value in (None, ".", "?") else int(value))
-        else:
-            models = {int(line[10:14]) for line in stream if line.startswith("MODEL ")}
-    reader = _cif_selection if spec["source"] == "mmcif" else _pdb_selection
-    for model in sorted(models - {spec["model"]}):
-        selected, _ = reader(path, dict(spec, model=model))
-        cas = {a.residue: a for a in selected.values() if not a.hetero and a.name == "CA"}
-        segments = []
-        for original in structure.segments(rep["gap"]):
-            points = []
-            for ref in original:
-                atom = cas.get(ref.residue)
-                if not atom or atom.resname != ref.resname:
-                    points = []
-                    continue
-                point = sub(atom.xyz, structure.center)
-                if not points or not .01 < math.dist(point, points[-1]) <= rep["gap"]:
-                    points = []
-                    segments.append(points)
-                points.append(point)
-        if segments:
-            structure.conformers[model] = segments
-        if len(structure.conformers) == rep["alternate_models"]:
-            break
-    return structure

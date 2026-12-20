@@ -31,8 +31,6 @@ def main():
     env.update(
         PYTHONNOUSERSITE="1",
         PYTHONDONTWRITEBYTECODE="1",
-        MOLVIZ_PYTHON=sys.executable,
-        MOLVIZ_MAP_SITE=str(image / "map"),
         MOLVIZ_AI_LIBS=str(gui / "lib"),
         GIO_MODULE_DIR=str(gui / "gio"),
         GSETTINGS_SCHEMA_DIR=str(gui / "share/glib-2.0/schemas"),
@@ -43,16 +41,12 @@ def main():
     env.setdefault("MOLVIZ_CACHE", str(Path(env.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "MOLVIZ/Studio/structures"))
     env["LD_LIBRARY_PATH"] = os.pathsep.join(filter(None, [str(gui / "lib"), env.get("LD_LIBRARY_PATH")]))
     if args[:1] == ["--cli"]:
-        command = [str(package / "cli.py"), *args[1:]]
-    elif args[:1] == ["--verify-desktop"] and len(args) == 2:
-        out = Path(args[1]).resolve()
-        os.chdir(package)
-        command = ["-m", "molviz.evaluation.tauri_smoke", "--out", str(out)]
+        command = ["-m", "molviz", *args[1:]]
     elif not args:
         os.chdir(package)
         command = ["-m", "molviz.desktop.native"]
     else:
-        sys.exit("Usage: MOLVIZ-Studio.AppImage [--version | --runtime-info | --cli COMMAND ... | --verify-desktop DIRECTORY]")
+        sys.exit("Usage: MOLVIZ-Studio.AppImage [--version | --runtime-info | --cli COMMAND ...]")
     os.execve(sys.executable, [sys.executable, "-I", "-B", *command], env)
 
 

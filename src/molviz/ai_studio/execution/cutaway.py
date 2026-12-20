@@ -145,3 +145,50 @@ def reveal_hetero(ligands, objects=None, resname=None, chain=None, opacity=.12, 
             slot.material = copies[mat]
             obj["molviz_windows"] = len(targets)
     return len(targets) if copies else 0
+
+
+def section(name, centers, material, rim_material=None, spacing=.75, relief=0.):
+    """Bisect a new display envelope relative to the active camera, as in BioFig slice_shell."""
+    import bmesh
+    import bpy
+    from mathutils import Vector
+    from parts import single_chain, tag
+    from primitives import add_bonds, add_surface
+
+    centers = list(centers)
+    if not centers:
+        return []
+    scene = bpy.context.scene
+    bpy.context.view_layer.update()
+    normal = scene.camera.matrix_world.to_quaternion() @ Vector((0, 0, 1))
+    # One common plane for all chains. Use an actual interior point to avoid slicing empty space.
+    anchors = [a.xyz for a in centers if getattr(a, "name", None) in ("CA", "C4'", "C4*")]
+    points = anchors or [Vector(getattr(a, "xyz", a)) for a in centers]
+    focus = sorted(points, key=lambda p: p.dot(normal))[int(.42 * len(points))]
+    shell = add_surface(name, centers, material, spacing, None, .48, relief=relief)
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(shell.data)
+        cut = bmesh.ops.bisect_plane(
+            bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=focus, plane_no=normal,
+            dist=1e-5, clear_outer=True,
+        )
+        spans = [tuple(v.co.copy() for v in edge.verts) for edge in cut["geom_cut"]
+                 if isinstance(edge, bmesh.types.BMEdge) and edge.is_valid
+                 and edge.is_boundary and edge.calc_length() > 1e-5]
+        if not spans or not bm.faces:
+            bpy.data.meshes.remove(shell.data, do_unlink=True)
+            return []
+        bm.normal_update()
+        bm.to_mesh(shell.data)
+        shell.data.update()
+    finally:
+        bm.free()
+    shell["molviz_section_edges"] = len(spans)
+    shell["molviz_section_focus"] = list(focus)
+    shell["molviz_section_normal"] = list(normal)
+    if rim_material is None:
+        return [shell]
+    rim = add_bonds(name + " · section edge", spans, .145, rim_material, segments=10)
+    rim["molviz_section_rim"] = True
+    return [shell, tag(rim, "surface", single_chain(centers))]

@@ -34,13 +34,13 @@ else
 fi
 wheelhouse="$PWD/.tools/studio-wheels"
 mkdir -p "$wheelhouse"
-requirements=(-r packaging/locks/studio-linux-py312.lock -r packaging/locks/blender-map.lock)
+requirements=(-r packaging/locks/studio-linux-py312.lock)
 if ! "$prefix/bin/python" -m pip install --disable-pip-version-check --no-index --find-links "$wheelhouse" --require-hashes "${requirements[@]}"; then
     "$prefix/bin/python" -m pip download --no-deps --only-binary=:all: --require-hashes "${requirements[@]}" -d "$wheelhouse"
     "$prefix/bin/python" -m pip install --no-index --find-links "$wheelhouse" --require-hashes "${requirements[@]}"
 fi
 "$prefix/bin/python" packaging/studio_runtime.py
-"$prefix/bin/python" -m pip install --no-index --no-build-isolation -e ".[agent,ai,eval,mining,desktop,mcp]"
+"$prefix/bin/python" -m pip install --no-index --no-build-isolation -e ".[desktop,mcp,test]"
 if command -v "${CXX:-c++}" >/dev/null 2>&1; then
     "$prefix/bin/python" packaging/build_native.py
 else
@@ -55,30 +55,6 @@ if [[ ! -x ".tools/$release/blender" ]]; then
     echo "dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05  $archive" | sha256sum --check
     tar -xJf "$archive" -C "$scratch"
     mv "$scratch/$release" .tools/
-fi
-blender_python=".tools/$release/5.3/python/bin/python3.13"
-if ! "$blender_python" -c 'import mrcfile; assert mrcfile.__version__ == "1.4.3"' 2>/dev/null; then
-    if [[ -n "${MOLVIZ_MRC_SITE:-}" ]]; then
-        "$blender_python" - "$MOLVIZ_MRC_SITE" <<'PYMAP'
-from hashlib import sha256
-from pathlib import Path
-import shutil
-import sys
-import sysconfig
-source = Path(sys.argv[1])
-package = source / "mrcfile"
-digest = sha256()
-for p in sorted(package.rglob("*.py")):
-    digest.update(p.relative_to(package).as_posix().encode() + b"\0" + p.read_bytes() + b"\0")
-if digest.hexdigest() != "54d38e34542ac422cd85593853950a0db2b93bfc163e069567dbe07ca7abb12a":
-    sys.exit("MOLVIZ_MRC_SITE must contain the pinned mrcfile 1.4.3 package")
-target = Path(sysconfig.get_paths()["purelib"])
-for name in ("mrcfile", "mrcfile-1.4.3.dist-info"):
-    shutil.copytree(source / name, target / name, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
-PYMAP
-    else
-        "$blender_python" -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r packaging/locks/blender-map.lock
-    fi
 fi
 ".tools/$release/blender" --version | sed -n '1p'
 "$prefix/bin/molviz" --help

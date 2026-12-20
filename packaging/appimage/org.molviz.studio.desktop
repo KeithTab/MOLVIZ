@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=MOLVIZ Studio
-Comment=Compose and render molecular structures
+Comment=Preview and render molecular structures in AI Studio
 Exec=AppRun
 Icon=org.molviz.studio
 Categories=Science;Biology;Graphics;

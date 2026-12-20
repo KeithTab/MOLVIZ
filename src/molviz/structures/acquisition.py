@@ -3,7 +3,6 @@
 import gzip
 import os
 import re
-import sys
 import tempfile
 import urllib.request
 from pathlib import Path
@@ -76,14 +75,3 @@ def download(identifier, cache, source="pdb"):
         os.replace(temp, cache / f"{identifier}.{suffix}")
     finally:
         temp.unlink(missing_ok=True)
-
-
-if __name__ == "__main__":
-    try:
-        download(
-            sys.argv[1], Path(sys.argv[2]), sys.argv[3] if len(sys.argv) > 3 else "pdb"
-        )
-    except (OSError, ValueError, EOFError) as err:
-        sys.exit(
-            f"[MOLVIZ] Structure acquisition failed ({err}). Supply a local file with --pdb."
-        )

@@ -49,7 +49,7 @@ def handoff(workspace, request):
         raise ValueError("Select a saved preview to provide a starting scene.")
     isolation_tool()
     request = {"preview_only": True, **request}
-    job = prepare(workspace, "ai", {"request": request, "external": True})
+    job = prepare(workspace, {"request": request, "external": True})
     try:
         project = Project(job.outputs, request)
         project.load()
@@ -57,7 +57,7 @@ def handoff(workspace, request):
         if request.get("use_scene") is True:
             _save_start(project)
         project.event("waiting", "Ready for an external agent. Copy the project ID to your MCP client.")
-        job.save("Waiting")
+        job.save("Waiting", structure=project.state["input"]["name"])
     except Exception:
         job.save("Failed", error="Could not snapshot the selected input or references.")
         raise

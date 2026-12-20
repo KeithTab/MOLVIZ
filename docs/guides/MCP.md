@@ -1,6 +1,6 @@
 # Use Codex with AI Studio
 
-[**MOLVIZ Studio 1.3.1 · Linux**](https://github.com/KeithTab/MOLVIZ/releases/tag/v1.3.1)
+**AI Studio · Linux 1.5.0** · [User guide](USER_GUIDE.md) · [Command line](CLI.md)
 
 Use **AI Studio → MCP** to let an external client design a Blender scene for one prepared project. You can launch Codex from Studio or copy instructions into a connected client. The MCP server runs locally over standard input and output. Blender builds and renders the scene on this machine.
 
@@ -8,10 +8,10 @@ The client selects the model, manages sign-in and accounts for usage. Studio mak
 
 ## Create a figure
 
-1. Open **AI Studio → MCP**. Load a structure and choose a model and chain. Use **Camera suggestions** or orbit, zoom and pan. Adjusting the view enables **Lock 3D camera**. Turn it off to allow new framing.
+1. Select **MCP** in the Design panel. Load a structure and choose a chain if needed. Choose **Views** or orbit, zoom and pan. Adjusting the view enables **Lock 3D camera**. Turn it off to allow new framing.
 2. Attach up to three references or samples. Select **Scene · All channels** under an image to crop it or narrow its influence. A target chain can receive color, finish and shape style independently.
 3. Set **Share reference thumbnails** and **Share render previews** separately. Both start off. Keep **Review before export** on to reserve the final decision for yourself.
-4. Choose **Review rounds**, **Preview attempts**, **Minutes per task**, samples and output size. Try 3 rounds, 4 attempts, 15 minutes and 16 samples. With preview sharing off, Studio's instructions request one successful preview for your own review.
+4. Choose **Review rounds**, **Preview attempts**, output size and the limits in **Advanced settings** (minutes per task and samples). Try 3 rounds, 4 attempts, 15 minutes and 16 samples. With preview sharing off, Studio's instructions request one successful preview for your own review.
 5. Describe the figure and press **Prepare project**. A reference alone is also sufficient. Try this brief.
 
 > Keep the camera I chose. Use the cropped sample for a soft teal finish. Show the whole protein and any multi-atom hetero groups already present. If a group is hidden, use a small transparent window. Leave the background pale. Stop for my review.
@@ -22,22 +22,22 @@ The new **Shared project** panel lists the grant. **Waiting** means the snapshot
 
 Use **Start Codex** if available. The button requires an installed, signed-in Codex CLI. Studio starts an ephemeral [noninteractive Codex run](https://developers.openai.com/codex/noninteractive/) with a read-only session, the CLI's default model and a temporary working directory. It ignores user configuration for this run and configures the MOLVIZ connection for this project ID only. This path needs no persistent MCP registration.
 
-The launch disables shell, app, web and general image tools in the client. All scene building goes through the local MOLVIZ tools. Keep Studio open during the run. The launcher also limits the lifetime of this Codex process to the chosen minute budget. Completed previews remain in Library after a timeout. To use a particular client configuration or model, use the manual connection below.
+The launch disables shell, app, web and general image tools in the client. All scene building goes through the local MOLVIZ tools. Keep Studio open during the run. The launcher also limits the lifetime of this Codex process to the chosen minute budget. Completed previews remain in Projects after a timeout. To use a particular client configuration or model, use the manual connection below.
 
 ### Connect once
 
-For ongoing conversations, expand **Connect Codex**. Copy the setup command and run it once in a Linux terminal. If already connected, check `codex mcp get molviz`. The following example assumes you have [downloaded Studio](DESKTOP.md#standalone-linux-executable), made it executable and moved it to a permanent location. Run the commands in that folder. For a local build, set `studio` to the absolute path of `dist/current/MOLVIZ-Studio.AppImage` instead.
+For ongoing conversations, expand **Connect Codex**. Copy the setup command and run it once in a Linux terminal. If already connected, check `codex mcp get molviz`. Run this example from the root of a local build. If you installed a [standalone executable](DESKTOP.md#standalone-linux-executable), set `studio` to its permanent absolute path.
 
 ```bash
-studio="$PWD/MOLVIZ-Studio-1.3.1-linux-x86_64.AppImage"
+studio="$PWD/dist/current/MOLVIZ-Studio.AppImage"
 workspace="$HOME/Documents/MOLVIZ"
 codex mcp add molviz -- "$studio" --cli mcp serve --workspace "$workspace"
 codex mcp get molviz
 ```
 
-Choose the workspace shown in Settings. Without `--workspace` the server reads the current preference at startup, falling back to `~/Documents/MOLVIZ`. From a source installation, use the absolute path to the environment's `molviz` executable and omit `--cli`. Studio Lite needs [Blender 5.3](DESKTOP.md#studio-lite) in the server environment.
+Choose the workspace shown in **Workspace settings**. Without `--workspace` the server reads the current preference at startup, falling back to `~/Documents/MOLVIZ`. From a source installation, use the absolute path to the environment's `molviz` executable and omit `--cli`. Studio Lite needs [Blender 5.3](DESKTOP.md#studio-lite) in the server environment.
 
-Start a new Codex session after registration or a tool update. Use `/mcp` to verify that **13 tools** are available. An older session may still show the six tools from 1.3.0. Under **Use a connected MCP client**, click **Copy instructions** and paste the text into that session. The client starts the service on demand. Other stdio clients can use the command and arguments after `--`. See [Codex MCP configuration](https://developers.openai.com/codex/mcp/).
+Start a new Codex session after registration or a tool update. Use `/mcp` to verify that **13 tools** are available. Under **Use a connected MCP client**, click **Copy instructions** and paste the text into that session. The client starts the service on demand. Other stdio clients can use the command and arguments after `--`. See [Codex MCP configuration](https://developers.openai.com/codex/mcp/).
 
 ## Choose what to share
 
@@ -55,7 +55,7 @@ Removing metadata leaves visible text and labels in the selected pixels. Inspect
 - **Authorize an agent export** from a separate local terminal with `mcp approve` as shown below. This records the version and saved scene digest. Ask the agent to call `molviz_export` for that version and poll status. An approval for v01 cannot export v02. Approval is a local user action.
 - **Allow automatic export** by turning **Review before export** off before preparing the project. This permission is independent of image sharing. If the agent cannot see previews, only you can judge the rendered images.
 - **Continue an existing scene** by opening a saved version in AI Studio, choosing **MCP** and enabling **Edit the selected scene** before preparing a new grant. The local worker verifies and copies the selected scene and program. The client receives a summary of available parts. It can submit an edit against `base_version="source"`. With the option off, the worker uses the saved coordinates for a new design.
-- **Revoke access** when done. Stop an active render first. Revocation closes further tool access to that ID and keeps the project in Library. It cannot recall data a client already received.
+- **Revoke access** when done. Stop an active render first. Revocation closes further tool access to that ID and keeps the project in Projects. It cannot recall data a client already received.
 
 ## Tool sequence
 
@@ -67,7 +67,7 @@ All tools take `project_id`. Treat it as private. A server registered for a work
 | `molviz_structure` | Inspect indexed chains, backbone counts, segments, deposited or estimated secondary structure, hetero group counts, explicit bonds and contour size. Set `offset` to the returned `next_offset` to read the next 64 chains. |
 | `molviz_views` | List applicable framing suggestions. A locked camera returns an empty list of alternatives. |
 | `molviz_validate` | Check script syntax, policy and some compatibility fixes without running Blender or spending an attempt. Runtime failures are still possible. |
-| `molviz_quick_preview` | Optionally create an editable local starting point. Choose `form` and `view`. Set `ink=true` for illustrated edges or `reveal_hetero=true` for cutaways. This consumes one attempt and uses measured style only. |
+| `molviz_quick_preview` | Optionally create an editable local starting point. Choose `form` and `view`. Try `trace` for beads, `cutaway` for an open envelope or `sticks` for a standalone molecule. Set `ink=true` for illustrated edges or `reveal_hetero=true` for transparent windows. This consumes one attempt and uses measured style only. |
 | `molviz_preview` | Submit a complete Blender Python program or an incremental edit with `base_version`. Each submission consumes one attempt, including a failed build. |
 | `molviz_status` | Poll with `wait_seconds` from 0 to 10. Read status, versions, remaining attempts, approval and failure diagnostics. |
 | `molviz_report` | Read aggregate geometry checks. Image measurements and comparison notes require preview sharing. |
@@ -107,7 +107,7 @@ project_id='mcp-REPLACE_WITH_YOUR_PROJECT_ID'
 ## Troubleshooting
 
 - **Missing tools** — check the registered path and workspace, then restart the client. To replace an old registration, run `codex mcp remove molviz` and register again. Removing the registration keeps the local project files.
-- **Project unavailable** — check the ID, matching workspace and open grant. An ordinary Library job or revoked grant is unavailable to MCP.
+- **Project unavailable** — check the ID, matching workspace and open grant. An ordinary local job or a revoked grant is unavailable to MCP.
 - **No image in chat** — check the two sharing switches and the client's image capabilities. Without preview sharing, inspect the result in Studio.
 - **No attempts left** — select a successful version or prepare a new grant. A script repair consumes a new attempt. Use `molviz_validate` before resubmission.
 - **Isolation or GPU failure** — check the [Linux requirements](DESKTOP.md#standalone-linux-executable), then try Automatic or CPU. Studio keeps an explicitly requested GPU backend strict.

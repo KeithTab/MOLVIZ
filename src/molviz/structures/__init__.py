@@ -1,7 +1,7 @@
-"""Coordinate and volume readers shared by both studios."""
+"""Coordinate, trace and density readers for AI Studio."""
 
 from .density import load_map
-from .parsing import load_recipe_structure, load_structure
-from .selection import Atom, Structure, VDW
+from .parsing import load_structure
+from .selection import Atom, Structure, trace_indices
 
-__all__ = ["Atom", "Structure", "VDW", "load_map", "load_recipe_structure", "load_structure"]
+__all__ = ["Atom", "Structure", "load_map", "load_structure", "trace_indices"]

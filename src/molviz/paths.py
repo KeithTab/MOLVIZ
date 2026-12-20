@@ -11,10 +11,6 @@ TOOLS = (_CHECKOUT if IN_CHECKOUT else PACKAGE) / ".tools"
 BLENDER_HOME = TOOLS / "blender-5.3.0-linux-x64"
 RESOURCES = PACKAGE / "resources"
 STRUCTURES = RESOURCES / "structures"
-PRESETS = RESOURCES / "presets"
-SCHEMAS = RESOURCES / "schemas"
-TEMPLATES = RESOURCES / "templates"
-EVALUATION = PACKAGE / "evaluation"
 TAURI_CONFIG = PACKAGE / "desktop" / "tauri.conf.json"
 
 

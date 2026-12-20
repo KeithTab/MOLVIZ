@@ -1,4 +1,4 @@
-"""Cycles device selection shared by both Blender workers."""
+"""Cycles device selection for the isolated Blender worker."""
 
 import platform
 import sys

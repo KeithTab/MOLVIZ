@@ -1,4 +1,4 @@
-"""Perspective camera in the centered coordinate system used by the compiler."""
+"""Perspective camera in the centered coordinate system used by AI Studio."""
 
 import math
 
@@ -21,7 +21,7 @@ class Camera:
         self.aspect = aspect
         back = normalized(np.array(spec["direction"], dtype=float))
         view = spec.get("view")
-        up = np.array(view["up"] if view else (0, 0, 1), dtype=float)
+        up = np.array(view["up"] if view else spec.get("up", (0, 0, 1)), dtype=float)
         if np.linalg.norm(np.cross(up, back)) < 1e-8:
             up = np.array([0.0, 1.0, 0.0])
         right = normalized(np.cross(up, back))
@@ -75,8 +75,3 @@ class Camera:
                 distance=self.distance,
             ),
         )
-
-    def apply(self, recipe):
-        recipe["camera"].pop("roll", None)
-        recipe["camera"].update(self.pose())
-        recipe["constraints"]["no_clipping"] = False

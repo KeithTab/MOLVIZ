@@ -32,6 +32,9 @@ BLENDER_API = """Available variables in every script:
   orphan_anchors contains isolated backbone anchors outside intact traces. Never bridge gaps.
   waters is separate. Show it only when requested. Handle missing ligands gracefully. bonds are explicit
   serial number pairs. bond_pairs gives the corresponding pairs of XYZ Vectors for drawing.
+  When present, bond_orders follows bonds (1 single, 2 double, 3 triple, 4 aromatic, 0 unspecified).
+  For MOL/SDF use ligands for the entire molecule. formal_charges follows atoms on these inputs only.
+  Never guess bonds from distance or create new atoms.
 - traces is a list of (chain_id, list_of_Vector_positions) for separated backbone segments.
   Multiple traces may have the same chain_id. On a density map atoms and traces are empty and density
   is a dict with 'vertices', 'faces', 'info'. Use mesh.from_pydata(density['vertices'], [], density['faces']).
@@ -51,14 +54,22 @@ BLENDER_API = """Available variables in every script:
   add_ribbon(name, material, chain=None, loop_material=None, edge_material=None, width=2.25,
   thickness=.4, loop_radius=.35, steps=7, sides=12) returns one object per intact trace in a list.
   It builds smooth helix ribbons, strand arrows and loops with a Ribbon UV map. Pass chain=chain_ids[i].
+  Optional trace=True gives an interpolating tube without secondary shapes. Add markers with add_spheres.
+  add_section(name, centers, material, rim_material=None, spacing=.75, relief=0) cuts a new approximate
+  envelope across the camera axis. Returns the rear shell and optional edge in a list. Add ribbons separately.
   add_ligand(name, material, resname=None, chain=None, atom_radius=.43, bond_radius=.14, subdivisions=2)
   returns a list of hetero meshes with explicit bonds, or [] on no match. Ions may be present.
+  For order-aware half-bonds pass display="sticks", or display="filled" for atomic volumes. Both
+  set radii automatically. Optional materials maps uppercase elements to Blender materials.
+  add_atom_model(name, material, display="sticks", materials=None) accepts the same display options
+  for a connected ATOM-only file, using all non-water atoms. Keep selections small.
   reveal_hetero(objects=None, resname=None, chain=None, opacity=.12, padding=1.6, limit=4) adds
   feathered transparency to existing surface meshes in front of multi-atom non-water groups. Use
   after add_surface, only for requested cutaways. Returns the group count (0–8). Draw the groups
   with add_ligand and a gently lit material. This is a visual effect. Keeps all geometry.
   add_bases(name, material, chain=None, thickness=.54) draws complete nucleotide base rings with
   schematic stems. It does not infer base pairs. Use with the nucleic trace from add_ribbon.
+  Optional materials maps A/C/G/T/U to Blender materials. The main material colors all other bases.
   frame_geometry(objects=None, fill=.86) fits visible meshes with the current orientation. Call after
   modeling and before adding a backdrop. When locked it leaves the user framing unchanged.
   In edits use scene_parts(kind=None, chain=None) for visible helper meshes. Kinds are ribbon, bases,

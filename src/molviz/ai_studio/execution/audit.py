@@ -6,6 +6,7 @@ import bpy
 from mathutils import Vector, kdtree
 
 from views import WATER, support_groups
+from framing import frame_overflow
 from parts import identity, inventory
 from proximity import DISTANCE, ChainSummary, FaceChecks, MeshSample, chain_meshes, vertex_tree
 
@@ -175,8 +176,18 @@ def geometry_check(scene, payload, atoms, points, verify):
                     parts=inventory(objects, atoms),
                     adaptive_surfaces=sum(bool(o.get("molviz_anchor_width")) for o in objects),
                     detailed_surfaces=sum(bool(o.get("molviz_relief")) for o in objects),
+                    section=any(o.get("molviz_section_edges") for o in objects),
+                    base_plates=sum(n for o in objects if type(n := o.get("molviz_base_count")) is int
+                                    and 0 < n <= len(atoms)),
                     cutaway=any(o.get("molviz_windows") for o in objects))
     if verify:
+        camera = scene.camera
+        if camera.data.type in ("PERSP", "ORTHO"):
+            evidence["outside_frame"] = frame_overflow(
+                [v for sample in meshes if sample.kind != "custom" for v in sample.vertices],
+                camera.matrix_world.normalized().inverted(), camera.data.view_frame(scene=scene),
+                perspective=camera.data.type == "PERSP",
+            )
         evidence.update(support=_support(atoms, points, meshes, verified, deps),
                         hetero_sightlines=_visibility(scene, deps, atoms))
     return evidence

@@ -90,6 +90,7 @@ def command(executable, inputs, output, render=False):
         (HERE / "primitives.py", "/primitives.py"), (HERE / "parts.py", "/parts.py"),
         (HERE / "cutaway.py", "/cutaway.py"), (HERE / "proximity.py", "/proximity.py"),
         (HERE / "audit.py", "/audit.py"), (HERE / "picking.py", "/picking.py"),
+        (HERE / "molecular.py", "/molecular.py"),
         (HERE / "bases.py", "/bases.py"), (HERE / "ribbons.py", "/ribbons.py"), (HERE / "look.py", "/look.py"),
         (PACKAGE / "rendering/devices.py", "/devices.py"), *inputs,
     ]:

@@ -85,16 +85,29 @@ def report(state, folder, details):
                 {"representation", "background", "framing"}.intersection(measurements(item)["roles"])):
             notes.append(f"Reference {i} has no reliable border. Shape, background and framing were not measured. "
                          "Try a crop with one subject and a clear margin.")
+    if locked and geometry.get("outside_frame"):
+        edges = ", ".join(geometry["outside_frame"])
+        notes.append(f"Some geometry extends beyond the locked frame ({edges}). "
+                     "For a wider view, zoom out in 3D or unlock the camera and rebuild.")
     if details.get("illustrated_edges"):
         notes.append("Illustrated edges follow the viewing angle. Lines can vary in width and do not indicate bonds.")
     if geometry.get("adaptive_surfaces"):
         notes.append("Anchor-only surface width follows the observed spacing. It is an illustrative envelope.")
     if (state.get("action") in ("quick", "restyle") and state.get("input", {}).get("summary", {}).get("source") == "map"):
         notes.append("The density contour supplies the geometry. Reference shape and atom styles do not apply.")
+    if geometry.get("section"):
+        notes.append("The cut edge marks a view-dependent section of an illustrative envelope.")
+    if geometry.get("base_plates"):
+        count = geometry["base_plates"]
+        notes.append(f"{count} nucleotide plate{'s' if count != 1 else ''} drawn from complete rings. "
+                     "Sugar stems are schematic. Base pairs are not inferred.")
+    summary = state.get("input", {}).get("summary", {})
+    if summary.get("conformer"):
+        notes.append("The selected 3D record supplies the atoms and bonds. No chemical validation was performed.")
     if geometry.get("cutaway"):
-        notes.append("A transparent cutaway is active. Sightlines below treat surfaces as opaque.")
+        notes.append("A transparent window is active. Sightlines below treat surfaces as opaque.")
     elif state["settings"].get("reveal"):
-        notes.append("No cutaway applied. Select a surface and a structure with a multi-atom hetero group.")
+        notes.append("No transparent window applied. Select a surface and a structure with a multi-atom hetero group.")
     if not support:
         notes.append("Coordinate proximity was not checked for this version.")
     else:

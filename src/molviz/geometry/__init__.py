@@ -1,4 +1,4 @@
-"""Shared molecular geometry for the desktop guide and the Blender compiler."""
+"""Shared molecular geometry for the interactive guide and Blender."""
 
 import math
 

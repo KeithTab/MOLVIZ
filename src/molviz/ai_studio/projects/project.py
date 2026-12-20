@@ -51,7 +51,7 @@ class Project:
     def remaining(self):
         seconds = self.settings["minutes"] * 60 - (time.monotonic() - self.start)
         if seconds <= 0:
-            raise TimeoutError("The task time limit was reached. Completed versions are available in Library.")
+            raise TimeoutError("The task time limit was reached. Completed versions are available in Projects.")
         return seconds
 
     def inherit_appearance(self, folder, prior):

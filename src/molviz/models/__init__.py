@@ -1,4 +1,4 @@
-"""Model services shared by AI Studio and recipe-based planning."""
+"""Model services for AI Studio."""
 
 from .client import ModelClient
 from .configuration import load_models, model_clients, model_description

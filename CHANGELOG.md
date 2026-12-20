@@ -1,23 +1,44 @@
 # Changelog
 
+## 1.5.0 · Molecular modeling in Quick
+
+[Linux release](https://github.com/KeithTab/MOLVIZ/releases/tag/v1.5.0) · [Quick guide](docs/guides/AI_STUDIO.md#read-the-geometry) · [Small molecules](docs/guides/USER_GUIDE.md#model-a-small-molecule) · [CLI](docs/guides/CLI.md#choose-the-input)
+
+- Upgrade from 1.3.1 to one AI Studio workspace. The changes from the internal 1.4.0 build below are included in this release. See [migration notes](docs/guides/DESKTOP.md#moving-from-131) for previous projects.
+- Reuse selected BioFig geometry directly in Studio. The app runs without a Skill installation, a model account or an extra chemistry environment.
+- Follow the backbone with **Beaded trace** or open a **Cutaway** through a camera-facing envelope. Keep separate chains, sequence gaps and isolated anchors distinct. The original coordinates remain available in Blender.
+- Read 3D MOL/SDF records. Display explicit hydrogens, color elements, draw supplied bond orders and preserve atom IDs and formal charges in the Blender source mesh. Support selected mmCIF component bond orders.
+- Inspect nucleotide plates in 3D and in the render. Each plate uses complete rings in one residue. A supplied color reference overrides default element or base colors.
+- Show relevant representations in Quick. Reopen saved selections, preserve a locked camera when switching representations, flag geometry extending outside the locked frame and use the same new forms from the CLI and MCP.
+
+## 1.4.0 · One AI Studio workspace (local Linux build)
+
+[First figure](docs/guides/USER_GUIDE.md) · [Migration](docs/guides/DESKTOP.md#moving-from-131) · [CLI](docs/guides/CLI.md) · [MCP](docs/guides/MCP.md)
+
+- Open directly in AI Studio. Import a structure, choose Quick, Model or MCP, and review the result in one workspace. Find recent AI Studio jobs and starred versions from **Projects**.
+- Remove Local Studio, Style lab, recipe presets, batch studies, the separate brief planner, method mining and standalone Evaluation. The CLI now exposes `studio`, `ai` and `mcp`. The legacy renderer and its catalog are outside the runtime and source distribution.
+- Build the 3D guide directly from the selected coordinates or map. Preserve the camera for review and export. Show both protein and nucleic acid trace sites on mixed inputs.
+- Retain the preview report, geometry checks, visual feedback when enabled and local approval. Quick omits configured provider credentials. Keep existing workspace files and skip non-AI jobs without rewriting them.
+- Refresh both Linux AppImages, the Python wheel, the source kit and the illustrated manuals. Older notes below describe the indicated versions.
+
 ## 1.3.1 · Reference-guided scenes and local review
 
-[Download Studio or Lite](https://github.com/KeithTab/MOLVIZ/releases/tag/v1.3.1) · [First preview](docs/guides/AI_STUDIO.md#quick-study) · [MCP setup](docs/guides/MCP.md)
+[Download Studio or Lite](https://github.com/KeithTab/MOLVIZ/releases/tag/v1.3.1) · [First preview](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/AI_STUDIO.md#quick-study) · [MCP setup](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/MCP.md)
 
 This Linux release includes the camera controls and MCP integration from the 1.2.1 and 1.3.0 development builds. Users of v1.2.0 can upgrade directly.
 
-- [Quick](docs/guides/AI_STUDIO.md#quick-study) creates editable Blender Python, a preview and a scene from a structure and optional image. It runs locally without a model or the recipe compiler. Model and MCP remain available for custom instructions.
+- [Quick](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/AI_STUDIO.md#quick-study) creates editable Blender Python, a preview and a scene from a structure and optional image. It runs locally without a model or the recipe compiler. Model and MCP remain available for custom instructions.
 - Choose up to three samples, even from one image. Crop an area, select appearance channels or target a chain. Manual camera locks take precedence over suggestions. Full-subject and reference views can fit the evaluated mesh.
 - Inspect a native-resolution detail, click a surface or background to recolor it, and review source proximity and occlusion. For tagged geometry, Studio checks each chain separately and rechecks missed points against the evaluated faces within a fixed budget. A local adjustment preserves the earlier version. Restyling uses the saved coordinates.
 - Draw ribbons and strand arrows, nucleotide plates, explicit hetero bonds and optional transparent surface windows. Enable **Illustrated edges** for angle-dependent ink shading. Use deposited secondary records when available. Handle modified polymers, sparse traces, isolated atoms and density contours without requiring a ligand. Adapt fine surface relief to the shape sample and recognize pale subjects and separate background swatches.
-- [Batch studies](docs/guides/AI_STUDIO.md#batch-studies) creates up to 64 independent local projects per queue. The CLI also accepts [role and region specifications](docs/guides/CLI.md#sample-a-reference).
-- [MCP](docs/guides/MCP.md) now exposes 13 tools. An optional Codex launch connects only to the chosen project. Paged structure inspection preserves absolute chain indices. The preview report counts every chain and prioritizes incomplete matches. Local approval is bound to one version and its scene digest. An explicit handoff can start from a prior scene.
+- [Batch studies](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/AI_STUDIO.md#batch-studies) creates up to 64 independent local projects per queue. The CLI also accepts [role and region specifications](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/CLI.md#sample-a-reference).
+- [MCP](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/MCP.md) now exposes 13 tools. An optional Codex launch connects only to the chosen project. Paged structure inspection preserves absolute chain indices. The preview report counts every chain and prioritizes incomplete matches. Local approval is bound to one version and its scene digest. An explicit handoff can start from a prior scene.
 - Model review can progress through composition, appearance and detail, stop on repeated or declining results and include one opt-in detail crop. Preview approval, thumbnail sharing and preview sharing are separate controls.
-- Added [cross-input validation](docs/development/STUDIO_VALIDATION.md) with offline reference combinations, a separate comparison set, sparse-coordinate checks and desktop and MCP exercises. Both Linux editions were also checked on an RTX 3060 with CUDA.
+- Added [cross-input validation](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/development/STUDIO_VALIDATION.md) with offline reference combinations, a separate comparison set, sparse-coordinate checks and desktop and MCP exercises. Both Linux editions were also checked on an RTX 3060 with CUDA.
 
 ## 1.3.0 · External agents through MCP (local Linux build)
 
-- Choose **Internal agent** or **External agent** in AI Studio. The [Codex walkthrough](docs/guides/MCP.md) covers setup, scene creation, preview review and export. Both Linux AppImages include the stdio server.
+- Choose **Internal agent** or **External agent** in AI Studio. The [Codex walkthrough](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/MCP.md) covers setup, scene creation, preview review and export. Both Linux AppImages include the stdio server.
 - Hand off one structure with a private project ID and a snapshot of the selected view. Share reference thumbnails and rendered previews independently. Revoke access from Studio or the CLI and keep the local project.
 - Let the connected client submit Blender Python, revise a saved scene, poll progress, cancel a task or export a selected version. Preview attempts and per-task time limits are independent of the client's model budget.
 - Use `molviz mcp prepare`, `molviz mcp serve` and `molviz mcp revoke` without opening the desktop. Existing Local Studio and internal model workflows remain available.
@@ -30,7 +51,7 @@ This Linux release includes the camera controls and MCP integration from the 1.2
 
 ## 1.2.0 · AI Studio, reusable designs and a reorganized Linux application
 
-[Download Studio or Lite](https://github.com/KeithTab/MOLVIZ/releases/tag/v1.2.0) · [Desktop guide](docs/guides/DESKTOP.md) · [AI Studio guide](docs/guides/AI_STUDIO.md)
+[Download Studio or Lite](https://github.com/KeithTab/MOLVIZ/releases/tag/v1.2.0) · [Desktop guide](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/DESKTOP.md) · [AI Studio guide](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/AI_STUDIO.md)
 
 This release brings the changes from the 0.13.1, 1.0 and 1.1 development builds to users upgrading from v0.13.0.
 
@@ -41,7 +62,7 @@ This release brings the changes from the 0.13.1, 1.0 and 1.1 development builds 
 - The 19 presets retain their IDs. Bundled examples and presets support previous CLI paths, and user files take precedence. Project histories, model settings and saved scene formats stay in place.
 - Style lab now binds each draft to the editor’s input file, model, chain and alternate location. A late viewport update can no longer substitute its cached structure. Modified coordinate files prompt a fresh import.
 - The native Tauri host and compiled web assets ship together in the Python package. Developers can build the Linux executables directly from the public checkout.
-- The [documentation index](docs/README.md) links operating guides, the architecture, developer checks and tutorials. The illustrated guides retain their original version labels.
+- The [documentation index](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/README.md) links operating guides, the architecture, developer checks and tutorials. The illustrated guides retain their original version labels.
 
 ## 1.1.0 · DeepSeek reasoning controls and Blender scene construction (local Linux build)
 
@@ -52,7 +73,7 @@ This release brings the changes from the 0.13.1, 1.0 and 1.1 development builds 
 - Open **Code → Retry locally** or use `molviz ai --recover` to validate a failed first design again. The new job uses the archived input and selected text, keeps the original record and makes no model calls.
 - The CLI accepts `--effort` for a DeepSeek planner and `--critic-effort` for a separately configured DeepSeek critic.
 
-[AI Studio guide](docs/guides/AI_STUDIO.md#choose-reasoning-effort) · [Illustrated PDF](docs/guides/AI_STUDIO.pdf)
+[AI Studio guide](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/AI_STUDIO.md#choose-reasoning-effort) · [Illustrated PDF](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/AI_STUDIO.pdf)
 
 ## 1.0.0 · Two studios and a project library (local Linux build)
 
@@ -63,7 +84,7 @@ This release brings the changes from the 0.13.1, 1.0 and 1.1 development builds 
 - **Local Studio** keeps the recipe compiler, 19 presets and Style lab. The **Tools** menu contains Brief planner, Method mining and Evaluation. **Library** collects jobs, favorite projects and saved scripts. Adjustable panels, a dark theme and the device display work across the workspace.
 - The Linux AppImages include the isolation helper. The CLI adds `molviz ai`. Both Studio and Lite use Blender 5.3. The checkout and packaged builds share the same model and request controls.
 
-[AI Studio guide](docs/guides/AI_STUDIO.md) · [Build and verify](docs/guides/DESKTOP.md#verify-or-build) · [Architecture](docs/architecture/DESIGN.md#ai-studio)
+[AI Studio guide](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/AI_STUDIO.md) · [Build and verify](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/DESKTOP.md#verify-or-build) · [Architecture](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/architecture/DESIGN.md#ai-studio)
 
 ## 0.13.1 · Model-assisted design reliability (local build)
 
@@ -72,17 +93,17 @@ This release brings the changes from the 0.13.1, 1.0 and 1.1 development builds 
 - Model proposals can recover from disconnected material nodes, redundant mixes and incompatible surface colors. Style lab and job logs report these adjustments. Invalid visual fields can trigger one text-only correction request to the same planner.
 - The renderer increases Gaussian grid spacing when a layer exceeds its mesh budget. The final recipe and Blender program use the grid that passed validation.
 
-[Model setup](docs/guides/DESKTOP.md#files-and-model-settings) · [Automatic adjustments](docs/guides/COMPOSITION.md#automatic-adjustments)
+[Model setup](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/DESKTOP.md#files-and-model-settings) · [Automatic adjustments](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/COMPOSITION.md#automatic-adjustments)
 
 ## 0.13.0 · Style lab, native geometry and Studio Lite
 
-This [Linux release](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.13.0) brings the Style lab and workspace changes from the 0.12 series to the public builds. Start with a structure, compose a view and use an optional local reference image to design the materials and lighting. [Style lab walkthrough](docs/guides/COMPOSITION.md)
+This [Linux release](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.13.0) brings the Style lab and workspace changes from the 0.12 series to the public builds. Start with a structure, compose a view and use an optional local reference image to design the materials and lighting. [Style lab walkthrough](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/COMPOSITION.md)
 
 - Choose Studio with Blender 5.3.0 included (463.2 MiB) or Studio Lite with an external Blender 5.3 installation (97.8 MiB). Both include the same desktop, offline structures, presets and MRC reader.
 - Build the backbone, sweep custom sections, generate Gaussian envelopes and contour measured grids with one C++17 module shared by Studio and Blender. The interactive guide consumes packed arrays directly.
 - Reuse cross-sections along a backbone and avoid duplicating native float32 density maps. The Python implementation remains available for portable installs and exported Blender programs.
 - On WSLg, check for OpenGL 4.3 before opening a Blender scene or rendering with EEVEE. Studio can select Mesa software OpenGL for that process while leaving the 3D guide and Cycles CUDA settings intact.
-- Check the selected backend with `--runtime-info` and the per-render `geometry_backend` field in `provenance.json`. [Timings, size and compatibility](docs/development/PERFORMANCE.md)
+- Check the selected backend with `--runtime-info` and the per-render `geometry_backend` field in `provenance.json`. [Timings, size and compatibility](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/development/PERFORMANCE.md)
 
 ## 0.12.1 · Linux workspace refresh (local build)
 
@@ -92,7 +113,7 @@ This [Linux release](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.13.0) br
 - Review the file name and pixel dimensions on **Figure**. Open artifacts and logs through **Run output**, or search **Run history** by job title, workflow or status.
 - Reuse the current structure in **Brief planner** and **Method mining**. Style lab keeps the live guide and palette alongside the active editor.
 
-[Desktop controls](docs/guides/DESKTOP.md#compose-a-figure-in-3d)
+[Desktop controls](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/DESKTOP.md#compose-a-figure-in-3d)
 
 ## 0.12.0 · Style lab (local build)
 
@@ -102,7 +123,7 @@ This [Linux release](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.13.0) br
 - Save the full authored recipe with every v2 preview or figure. The matching Blender program replays the optional layer geometry, node trees and lights with auto-run disabled.
 - Reopen a job using the original input digest or reuse its design on the current structure. The new composition regression checks six scenes and tests program replay after deliberately perturbing disposable copies.
 
-[Style lab guide](docs/guides/COMPOSITION.md) · [CLI](docs/guides/CLI.md)
+[Style lab guide](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/COMPOSITION.md) · [CLI](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/CLI.md)
 
 ## 0.11.0 · Live model discovery
 
@@ -134,7 +155,7 @@ This [Linux release](https://github.com/KeithTab/MOLVIZ/releases/tag/v0.13.0) br
 
 ### Changes from the development builds
 
-The Linux Tauri interface replaced the earlier Qt desktop. Host regression tests are grouped in `tests/`, and the Linux dependency locks are in `packaging/locks/`. Developers can build both the application wheel and AppImage with the project interpreter. [Build guide](docs/guides/DESKTOP.md#verify-or-build)
+The Linux Tauri interface replaced the earlier Qt desktop. Host regression tests are grouped in `tests/`, and the Linux dependency locks are in `packaging/locks/`. Developers can build both the application wheel and AppImage with the project interpreter. [Build guide](https://github.com/KeithTab/MOLVIZ/blob/v1.3.1/docs/guides/DESKTOP.md#verify-or-build)
 
 ### Verification
 

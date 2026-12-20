@@ -15,7 +15,7 @@ import tomllib
 from build_bundle import ROOT, sources
 from releases import publish
 from build_native import build_native
-from appimage.runtime import bundle_blender, bundle_gui, bundle_map_reader, bundle_python, copy
+from appimage.runtime import bundle_blender, bundle_gui, bundle_python, copy
 
 ASSETS = ROOT / "packaging/appimage"
 RUNTIME_VERSION = "v0.8.5"
@@ -61,7 +61,6 @@ def fetch_runtime():
 def stage_host(app, wheel, runtime):
     site = bundle_python(app, wheel)
     build_native(site / "molviz/geometry")
-    bundle_map_reader(app)
     copy(runtime / "LICENSE", app / "usr/share/doc/uruntime/LICENSE")
     for name in ("launch.py", "org.molviz.studio.desktop", "org.molviz.studio.svg"):
         copy(ASSETS / name, app / name)
@@ -83,7 +82,6 @@ assert numpy.arange(4).sum() == 6
 """
     if desktop:
         check += "from PIL import Image, ImageOps, _webp\nfrom mcp.server import MCPServer\n"
-    else:
         check += "import mrcfile\nassert mrcfile.__version__ == '1.4.3'\n"
     subprocess.run([python, "-I", "-B", "-c", check, site],
                    env=dict(os.environ, MOLVIZ_GEOMETRY="native"), check=True)

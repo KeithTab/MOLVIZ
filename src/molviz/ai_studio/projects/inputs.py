@@ -3,11 +3,8 @@
 import hashlib
 import json
 import math
-import os
-import sys
 
-from molviz.paths import BLENDER_HOME
-from molviz.structures import load_structure
+from molviz.structures import load_structure, trace_indices
 from molviz.structures.sources import file_version
 from molviz.structures.secondary import summary as secondary_summary, trace_annotations
 
@@ -76,8 +73,8 @@ def options(fields):
 def selection(fields):
     spec = dict(source=fields["source"], chain=fields.get("chain", "*"),
                 altloc=fields.get("altloc", "A"), model=fields.get("model", 1))
-    if spec["source"] not in ("pdb", "mmcif", "map"):
-        raise ValueError("Choose a PDB, mmCIF or MRC input.")
+    if spec["source"] not in ("pdb", "mmcif", "map", "mol"):
+        raise ValueError("Choose a PDB, mmCIF, 3D MOL/SDF or MRC input.")
     if (not isinstance(spec["chain"], str) or not 1 <= len(spec["chain"]) <= 128
             or not isinstance(spec["altloc"], str) or len(spec["altloc"]) > 1
             or type(spec["model"]) is not int or spec["model"] < 1):
@@ -90,36 +87,8 @@ def selection(fields):
     return spec
 
 
-def trace_indices(atoms):
-    """Keep chain breaks and distinguish proteins from nucleotide backbones."""
-    for names, gap in (({"CA"}, 4.6), ({"C4'", "C4*"}, 9.0)):
-        indices, previous = [], None
-        for i, atom in enumerate(atoms):
-            if atom.hetero or atom.name not in names:
-                continue
-            if previous and ((atom.chain, atom.segment) != (previous.chain, previous.segment)
-                             or not .01 < math.dist(previous.xyz, atom.xyz) <= gap):
-                if len(indices) >= 2:
-                    yield previous.chain, indices
-                indices = []
-            indices.append(i)
-            previous = atom
-        if len(indices) >= 2:
-            yield previous.chain, indices
-
-
 def load_selected(path, spec):
-    site = BLENDER_HOME / "5.3/python/lib/python3.13/site-packages"
-    # Search the source checkout last. The pure Python map reader works on
-    # both interpreters. Binary libraries must come from the host interpreter.
-    extra = spec["source"] == "map" and not os.environ.get("MOLVIZ_MAP_SITE") and (site / "mrcfile").is_dir()
-    if extra:
-        sys.path.append(str(site))
-    try:
-        return load_structure(path, spec, allow_dna=True, allow_untraced=True)
-    finally:
-        if extra:
-            sys.path.remove(str(site))
+    return load_structure(path, spec, allow_untraced=True)
 
 
 def revision_views(source, data_path, resolution, framing):
@@ -171,12 +140,17 @@ def snapshot(path, spec, dest, *, expected=None, resolution=(1920, 1080), framin
     views = suggestions(mol.atoms, density["vertices"] if density else (), resolution[0] / resolution[1], framing)
     chains = list(dict.fromkeys(a.chain for a in mol.atoms if not a.hetero))
     modified = [a for a in mol.atoms if a.modified]
-    write(dest, dict(modified_serials=[a.serial for a in modified], sha256=digest, radius=radius, atoms=atoms, bonds=mol.bonds, traces=traces,
+    conformer = {}
+    if "record" in mol.chemistry:
+        conformer["conformer"] = {k: mol.chemistry[k] for k in ("record", "records")}
+    labels = [[a.serial, a.label_seq] for a in anchors if a.label_seq is not None]
+    write(dest, dict(chemistry=mol.chemistry, modified_serials=[a.serial for a in modified],
+                     label_sequences=labels, sha256=digest, radius=radius, atoms=atoms, bonds=mol.bonds, traces=traces,
                      center=mol.center, density=density, secondary=annotations, views=views,
                      resolution=resolution, framing=framing))
     return dict(
         name=path.name, sha256=digest, selection=spec, data_sha256=sha256(dest), chains=chains,
-        summary=dict(source=spec["source"], atoms=len(atoms), radius=round(radius, 3),
+        summary=dict(**conformer, source=spec["source"], atoms=len(atoms), radius=round(radius, 3),
                      views=describe(views), chain_count=len(chains), residues=len({a.residue for a in anchors}),
                      trace_lengths=[len(ids) for _, ids in traces[:64]],
                      secondary=secondary_summary(annotations), trace_count=len(traces),

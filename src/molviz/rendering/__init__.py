@@ -1,1 +1,1 @@
-"""Blender scene components and Cycles configuration."""
+"""Blender discovery and Cycles configuration."""

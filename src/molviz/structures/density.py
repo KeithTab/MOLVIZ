@@ -19,12 +19,12 @@ def _map_reader():
     except ModuleNotFoundError as exc:
         if exc.name != "mrcfile":
             raise
-        raise ValueError("Install the Blender map reader with bash setup.sh.") from exc
+        raise ValueError("Install the map reader with bash setup.sh.") from exc
     finally:
         if site:
             sys.path.remove(site)
     if mrcfile.__version__ != "1.4.3":
-        raise ValueError("Install mrcfile 1.4.3 using the Blender map lock.")
+        raise ValueError("Install mrcfile 1.4.3 in the AI Studio environment.")
     return mrcfile
 
 
@@ -58,7 +58,7 @@ def load_map(path, spec):
         grid = handle.data[::stride, ::stride, ::stride]
         if any(n < 2 for n in grid.shape) or grid.size > 256**3:
             raise ValueError(
-                "Adjust data.stride so the sampled grid has 2 or more points per axis and at most 256³ points."
+                "Adjust the grid stride so the sampled grid has 2 or more points per axis and at most 256³ points."
             )
         low, high = float(grid.min()), float(grid.max())
         if not math.isfinite(low) or not math.isfinite(high) or not low < level < high:

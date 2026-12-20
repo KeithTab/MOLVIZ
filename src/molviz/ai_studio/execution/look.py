@@ -3,6 +3,7 @@
 import bpy
 from mathutils import Vector
 
+from molecular import ROD_RADIUS, SINGLE_RADIUS, ball_sticks
 from parts import single_chain, tag
 from primitives import add_bonds, add_spheres
 
@@ -189,18 +190,43 @@ def studio_lighting(radius, bottom="#E9EFF3", top="#FCFCF9", balance=-.35, contr
     return lights
 
 
-def ligand_geometry(ligands, bonds, name, material, resname=None, chain=None, atom_radius=.43,
-                    bond_radius=.14, subdivisions=2):
-    """Only the supplied non-water hetero subset and explicit within-selection bonds."""
-    selected = {a.serial: a for a in ligands
+def atom_geometry(source, bonds, name, material, resname=None, chain=None, atom_radius=.43,
+                  bond_radius=.14, subdivisions=2, *, display="uniform", materials=None, orders=(), hetero=True):
+    """Draw a bound set of atoms. Only explicit connections inside the selection are drawn."""
+    spheres, cylinders = ("hetero", "hetero") if hetero else ("atoms", "bonds")
+    selected = {a.serial: a for a in source
                 if (resname is None or a.resname == resname) and (chain is None or a.chain == chain)}
     if not selected:
         return []
+    if display != "uniform":
+        if display not in ("sticks", "filled"):
+            raise ValueError("Choose uniform, sticks or filled for hetero groups.")
+        palette = materials or {}
+        normal = bpy.context.scene.camera.matrix_world.to_quaternion() @ Vector((0., 0., 1.))
+        balls, rods = ball_sticks(selected.values(), bonds, orders, space_fill=display == "filled",
+                                  camera=tuple(normal))
+        objects = []
+        label = single_chain(selected.values())
+        for element, group in balls.items():
+            centers, radii = zip(*group)
+            obj = add_spheres(name + " · " + element, centers, radii, palette.get(element, material), subdivisions)
+            obj["molviz_atoms"] = len(centers)
+            obj["molviz_element"] = element
+            objects.append(tag(obj, spheres, single_chain(centers)))
+        segments = 24 if subdivisions == 4 else 16 if subdivisions == 3 else 10
+        for (element, order), spans in rods.items():
+            radius = SINGLE_RADIUS if order == 1 else ROD_RADIUS
+            obj = add_bonds(f"{name} · {element} · order {order}", spans, radius,
+                            palette.get(element, material), segments=segments)
+            obj["molviz_bond_type"] = order
+            obj["molviz_spans"] = len(spans)
+            objects.append(tag(obj, cylinders, label))
+        return objects
     atoms = add_spheres(name, selected.values(), atom_radius, material, subdivisions)
-    tag(atoms, "hetero", single_chain(selected.values()))
+    tag(atoms, spheres, single_chain(selected.values()))
     pairs = [(selected[i], selected[j]) for i, j in bonds if i in selected and j in selected]
     sticks = add_bonds(name + " · bonds", pairs, bond_radius, material)
-    tag(sticks, "hetero", single_chain(selected.values()))
+    tag(sticks, cylinders, single_chain(selected.values()))
     return [atoms, sticks] if sticks else [atoms]
 
 

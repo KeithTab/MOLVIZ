@@ -42,7 +42,7 @@ def main(argv=None):
     prepare.add_argument("--brief", default="")
     prepare.add_argument("--auto-export", action="store_true", help="Permit agent export without local review")
     prepare.add_argument("--chain", default="*")
-    prepare.add_argument("--model", type=int, default=1)
+    prepare.add_argument("--model", "--record", type=int, default=1)
     prepare.add_argument("--altloc", default="A")
     prepare.add_argument("--stride", type=int, default=1)
     prepare.add_argument("--isovalue", type=float, default=.65)
@@ -80,7 +80,7 @@ def main(argv=None):
                     request["camera"] = prior["settings"]["camera"]
             else:
                 kind = source_kind(args.input, None, "pdb")
-                request.update(action="create", input=str(source(args.input, False, kind)), source=kind,
+                request.update(action="create", input=str(source(args.input, kind)), source=kind,
                                chain=args.chain, model=args.model, altloc=args.altloc,
                                stride=args.stride, isovalue=args.isovalue)
             project_id = handoff(workspace, request)

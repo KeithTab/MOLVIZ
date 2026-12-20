@@ -89,3 +89,26 @@ def fit_meshes(objects, rotation, lens, aspect, fill):
     distance = max(float(np.max((extent[:2] + extent[2:]) * .5)), upper + .15) - z
     return dict(lens=lens, direction=rot[:, 2].tolist(), view=dict(
         target=(rot @ [x, y, z]).tolist(), up=rot[:, 1].tolist(), distance=distance))
+
+
+def frame_overflow(points, world_to_camera, corners, *, perspective):
+    """Identify borders crossed by sampled geometry. Never change the requested pose."""
+    import numpy as np
+
+    if not points:
+        return []
+    matrix = np.asarray(world_to_camera, dtype=float)
+    frame = np.asarray(corners, dtype=float)
+    local = np.asarray(points, dtype=float) @ matrix[:3, :3].T + matrix[:3, 3]
+    local = local[local[:, 2] < -1e-6]
+    if not len(local):
+        return []
+    xy = local[:, :2]
+    if perspective:
+        xy *= frame[0, 2] / local[:, 2:3]
+    lower, upper = frame[:, :2].min(axis=0), frame[:, :2].max(axis=0)
+    tolerance = (upper - lower) * .0005
+    low = xy.min(axis=0) < lower - tolerance
+    high = xy.max(axis=0) > upper + tolerance
+    return [edge for edge, hit in zip(("left", "right", "top", "bottom"),
+                                      (low[0], high[0], high[1], low[1])) if hit]

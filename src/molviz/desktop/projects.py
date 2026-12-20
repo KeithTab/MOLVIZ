@@ -1,4 +1,4 @@
-"""Desktop project actions for AI Studio and the shared library."""
+"""Project actions and source previews for AI Studio."""
 
 import base64
 from functools import lru_cache
@@ -13,14 +13,15 @@ from molviz.ai_studio.projects.inputs import write
 from molviz.ai_studio.projects.archive import read
 from molviz.ai_studio.projects.requests import validate_request
 from molviz.ai_studio.execution.runner import isolation_tool
-from .jobs import history
+from .jobs import read_job
 
 
 def find_job(workspace, job):
-    match = next((j for j in history(workspace) if j.folder.name == job), None)
-    if not match or match.folder.is_symlink() or match.outputs.is_symlink():
-        raise ValueError("Choose a job from this workspace.")
-    return match
+    if isinstance(job, str) and job and Path(job).name == job and job != "..":
+        match = read_job(workspace / job)
+        if match:
+            return match
+    raise ValueError("Choose a job from this workspace.")
 
 
 def ai_fields(workspace, fields, version, models, *, external=False):
@@ -29,6 +30,7 @@ def ai_fields(workspace, fields, version, models, *, external=False):
         "calls", "minutes", "samples", "device", "resolution", "camera", "verify", "share", "review",
     ) if k in fields}
     action = request["action"] = fields.get("action", "create")
+    source_name = Path(request.get("input") or "").name
     request["version"] = version
     if external and action == "refine" and fields.get("use_scene") is True:
         request["use_scene"] = True
@@ -36,8 +38,7 @@ def ai_fields(workspace, fields, version, models, *, external=False):
         request["change"] = fields.get("change")
     if action not in ("create", "quick"):
         old = find_job(workspace, fields.get("parent"))
-        if old.record["workflow"] != "ai":
-            raise ValueError("Start from an AI Studio project.")
+        source_name = source_name or old.record.get("structure", "")
         selected = fields.get("selected")
         if action == "recover":
             request["origin"] = dict(output=str(old.outputs), job=old.folder.name,
@@ -65,20 +66,22 @@ def ai_fields(workspace, fields, version, models, *, external=False):
         models = None
     validate_request(request)
     isolation_tool()
-    return dict(request=request, models=models)
+    return dict(request=request, models=models, structure=source_name)
 
 
 def stars(job):
     try:
         data = read(job.folder / "stars.json")
-        return data if isinstance(data, list) else []
+        if not isinstance(data, list):
+            return []
+        return [value for value in data if isinstance(value, str) and re.fullmatch(r"project|v\d{2}", value)]
     except (OSError, ValueError):
         return []
 
 
 def star(job, item, enabled):
     if item != "project":
-        if job.record["workflow"] != "ai" or item not in {
+        if item not in {
             row["id"] for row in read(job.outputs / "session.json")["versions"]
         }:
             raise ValueError("Select a saved version.")
@@ -91,10 +94,16 @@ def star(job, item, enabled):
 def thumbnail(job):
     from PIL import Image
     root = job.outputs
-    for pattern in ("final/render.png", "preview.png", "run-*/final/preview.png", "render.png",
-                    "run-*/final/render.png", "v*/render.png", "candidate-*/preview.png"):
-        path = next(root.glob(pattern), None)
-        if not path or not path.resolve().is_relative_to(root.resolve()):
+    try:
+        selected = read(root / "session.json").get("selected")
+    except (ValueError, OSError, AttributeError):
+        selected = None
+    choices = [root / "final/render.png"]
+    if isinstance(selected, str) and re.fullmatch(r"v\d{2}", selected):
+        choices.append(root / selected / "render.png")
+    choices.extend(sorted(root.glob("v*/render.png"), reverse=True))
+    for path in dict.fromkeys(choices):
+        if not path.is_file() or not path.resolve().is_relative_to(root.resolve()):
             continue
         try:
             with Image.open(path, formats=("PNG",)) as image:
@@ -146,8 +155,8 @@ def device_status(blender):
     return info
 
 
-def source_guide(resolution, *, molecule=None, density=None, pose=None, framing=None):
-    """Frame raw source data independently of the active local design."""
+def source_guide(resolution, *, molecule=None, density=None, pose=None, framing=None, form=None):
+    """Frame the selected coordinates or contour in an interactive perspective view."""
     import numpy as np
 
     from molviz.ai_studio.execution.cutaway import groups
@@ -161,32 +170,45 @@ def source_guide(resolution, *, molecule=None, density=None, pose=None, framing=
         if (not isinstance(framing, dict) or not number(framing.get("aspect"), .001, 1000)
                 or not number(framing.get("fill"), .3, .99)):
             raise ValueError("Invalid reference framing.")
+    guide = "auto"
     if density:
         points = np.asarray(density[0])
         mesh = mesh_arrays(points, triangles(density[1]), np.broadcast_to((80, 197, 186), points.shape))
         anchors = []
     else:
-        mesh, anchors = molecule.mesh, molecule.anchors
+        if form == "trace" and (molecule.structure.residues or molecule.dna):
+            guide = "trace"
+        if form == "atoms" and not molecule.structure.residues and not molecule.dna:
+            guide = "atoms"
+        mesh = molecule.mesh if guide == "auto" else molecule.guide(guide)
+        anchors = molecule.anchors
         points = [atom.xyz for atom in molecule.structure.atoms]
     w, h = resolution
-    spec = pose or dict(lens=52, framing=.82, direction=[.3, -1, .3])
-    camera = Camera(spec, mesh.vertices, w / h)
     views = suggestions(molecule.structure.atoms if molecule else (), points, w / h, framing)
+    chemistry = molecule.structure.chemistry if molecule else {}
+    conformer = {k: chemistry[k] for k in ("record", "records")} if "record" in chemistry else None
+    spec = pose or dict(lens=52, framing=.82, direction=[.3, -1, .3])
+    if conformer and not pose:
+        # Fit the actual ball or filled mesh, not a protein-sized margin around the atom centers.
+        overall = views["overall"]
+        spec = dict(lens=overall["lens"], framing=.8, direction=overall["direction"], up=overall["view"]["up"])
+    camera = Camera(spec, mesh.vertices, w / h)
     return mesh, dict(
         views=[dict(item, pose=views[item["id"]]) for item in describe(views)],
-        map=bool(density), resolution=resolution, camera=camera.pose(),
+        map=bool(density), guideForm=guide, resolution=resolution, camera=camera.pose(),
         broadside=broadside_pose(points, w / h),
         chains=list(dict.fromkeys(a.chain for a in molecule.structure.atoms if not a.hetero)) if molecule else [],
         atoms=len(molecule.structure.atoms) if molecule else 0,
         residues=len(molecule.structure.residues) if molecule else 0,
         sugars=len(molecule.dna) if molecule else 0,
-        hasHeteroGroups=bool(molecule and groups(molecule.ligands, limit=1)),
+        bonds=len(molecule.structure.bonds) if molecule else 0, conformer=conformer,
+        hasHeteroGroups=bool(molecule and not conformer and groups(molecule.ligands, limit=1)),
         anchors=[a.xyz for a in anchors],
-        anchorNames=[f"{a.resname} {a.seq}{a.insertion} · {a.chain}" for a in anchors],
+        anchorNames=[a.name if conformer else f"{a.resname} {a.seq}{a.insertion} · {a.chain}" for a in anchors],
     )
 
 
-def project_guide(job, version=None, resolution=None, framing=None):
+def project_guide(job, version=None, resolution=None, framing=None, form=None):
     """Use the original inputs, with the selected version's perspective if available."""
     from molviz.ai_studio.projects.archive import checked
     from .molecule import Molecule
@@ -202,6 +224,6 @@ def project_guide(job, version=None, resolution=None, framing=None):
         kwargs = dict(density=(density["vertices"], density["faces"]))
     else:
         kwargs = dict(molecule=Molecule.from_snapshot(data))
-    mesh, info = source_guide(resolution or session["settings"]["resolution"], pose=pose, framing=framing, **kwargs)
+    mesh, info = source_guide(resolution or session["settings"]["resolution"], pose=pose, framing=framing, form=form, **kwargs)
     info.update(name=source["name"], title="Saved structure", kind=source["selection"]["source"])
     return mesh, info

@@ -17,11 +17,11 @@ sys.path.insert(0, "/")
 from functools import partial
 from devices import cycles_device
 from audit import geometry_check
-from cutaway import reveal_hetero
+from cutaway import reveal_hetero, section
 from parts import scene_parts
 from picking import pick, recolor, recolor_parts
 from ribbons import ribbons
-from look import contour_mesh, ligand_geometry, studio_lighting, studio_material, studio_background, linear_color
+from look import contour_mesh, atom_geometry, studio_lighting, studio_material, studio_background, linear_color
 from framing import broadside_pose, fit_distance, fit_meshes
 from bases import nucleotide_plates
 from policy import STEP, execute_code
@@ -75,6 +75,16 @@ def check_locked_camera(scene, spec):
         raise ValueError("The scene changed the locked 3D camera. Keep the user's view and lens fixed.")
 
 
+def connection_table(payload):
+    """Map explicit CTfile IDs to Blender indices without reordering the atom table."""
+    ids = [row[0] for row in payload["atoms"]]
+    index = {i: n for n, i in enumerate(ids)}
+    edges = [(index[i], index[j]) for i, j in payload["bonds"]]
+    chemistry = payload["chemistry"]
+    return edges, {"atom_id": ("POINT", ids), "formal_charge": ("POINT", chemistry.get("formal_charges", [])),
+                   "bond_type": ("EDGE", chemistry["bond_orders"])}
+
+
 def init_scene(points, payload, settings):
     if INPUT.is_file():
         bpy.ops.wm.open_mainfile(filepath=str(INPUT), load_ui=False, use_scripts=False)
@@ -85,7 +95,11 @@ def init_scene(points, payload, settings):
         if scene.world.node_tree is None:
             scene.world.use_nodes = True
         mesh = bpy.data.meshes.new(SOURCE)
-        mesh.from_pydata(points, [], [])
+        edges, attributes = connection_table(payload) if payload.get("chemistry") else ([], {})
+        mesh.from_pydata(points, edges, [])
+        for name, (domain, values) in attributes.items():
+            if values:
+                mesh.attributes.new(name, "INT", domain).data.foreach_set("value", values)
         archive = bpy.data.objects.new(SOURCE, mesh)
         scene.collection.objects.link(archive)
         archive.hide_render = archive.hide_viewport = True
@@ -105,6 +119,7 @@ def init_scene(points, payload, settings):
 def edit(scene, payload, atoms, points, settings):
     traces = [(key, [points[i].copy() for i in indices]) for key, indices in payload["traces"]]
     # Keep every coordinate in the archive. Water must be requested deliberately in scripts.
+    base_geometry = partial(nucleotide_plates, atoms)
     waters = tuple(a for a in atoms if a.hetero and a.resname in {"HOH", "DOD", "WAT"})
     water_ids = {a.serial for a in waters}
     atoms = tuple(a for a in atoms if a.serial not in water_ids)
@@ -114,7 +129,11 @@ def edit(scene, payload, atoms, points, settings):
     traced = {payload["atoms"][i][0] for _, ids in payload["traces"] for i in ids}
     orphan_anchors = tuple(a for a in atoms if not a.hetero and a.name in ("CA", "C4'", "C4*")
                            and a.serial not in traced)
+    source_orders = payload.get("chemistry", {}).get("bond_orders", ())
+    charges = tuple(payload.get("chemistry", {}).get("formal_charges", ()))
     bonds = [(i, j) for i, j in payload["bonds"] if i not in water_ids and j not in water_ids]
+    orders = tuple(order for (i, j), order in zip(payload["bonds"], source_orders)
+                   if i not in water_ids and j not in water_ids)
     by_serial = {a.serial: a for a in atoms}
     bond_pairs = [(by_serial[i].xyz, by_serial[j].xyz) for i, j in bonds if i in by_serial and j in by_serial]
     width, height = settings["resolution"]
@@ -183,13 +202,17 @@ def edit(scene, payload, atoms, points, settings):
             bpy=bpy, bmesh=bmesh, math=math, Vector=Vector, Matrix=Matrix, scene=scene,
             world=scene.world, camera=scene.camera, radius=payload["radius"],
             modified_atoms=modified, orphan_anchors=orphan_anchors,
+            bond_orders=orders, formal_charges=charges,
             atoms=atoms, traces=traces, ligands=ligands, waters=waters, bonds=bonds, bond_pairs=bond_pairs,
             add_spheres=add_spheres, add_bonds=add_bonds, add_surface=add_surface, add_uv_sphere=add_uv_sphere,
             mesh_for_modifier=mesh_for_modifier, remove_scene_object=remove_scene_object,
             recolor=recolor, scene_parts=scene_parts, recolor_parts=recolor_parts,
-            add_ribbon=partial(ribbons, payload, points), add_bases=partial(nucleotide_plates, atoms),
+            add_ribbon=partial(ribbons, payload, points), add_bases=base_geometry,
             frame_geometry=frame_geometry,
-            add_ligand=partial(ligand_geometry, ligands, bonds), reveal_hetero=partial(reveal_hetero, ligands),
+            add_section=section,
+            add_ligand=partial(atom_geometry, ligands, bonds, orders=orders),
+            add_atom_model=partial(atom_geometry, atoms, bonds, orders=orders, display="sticks", hetero=False),
+            reveal_hetero=partial(reveal_hetero, ligands),
             add_contour=partial(contour_mesh, payload.get("density")),
             studio_material=studio_material, studio_lighting=studio_lighting, linear_color=linear_color,
             studio_background=studio_background,
@@ -206,7 +229,8 @@ def edit(scene, payload, atoms, points, settings):
             bpy.context.view_layer.update()
 
 
-def integrity(scene, points, digest):
+def integrity(scene, points, payload):
+    digest = payload["sha256"]
     if len(bpy.data.scenes) != 1 or bpy.context.scene != scene:
         raise ValueError("Use one scene and keep the active scene.")
     if bpy.data.libraries or bpy.data.texts or bpy.data.sounds or bpy.data.movieclips:
@@ -228,6 +252,16 @@ def integrity(scene, points, digest):
             or len(archive.data.vertices) != len(points) or not archive.hide_render
             or any((a.co - b).length > 1e-4 for a, b in zip(archive.data.vertices, points))):
         raise ValueError("Preserve the hidden MOLVIZ source object unchanged. Never clear the scene.")
+    if payload.get("chemistry"):
+        edges, attributes = connection_table(payload)
+        mesh = archive.data
+        if len(mesh.edges) != len(edges) or any(set(e.vertices) != set(ids) for e, ids in zip(mesh.edges, edges)):
+            raise ValueError("Preserve the original molecule bonds.")
+        for name, (domain, values) in attributes.items():
+            attr = mesh.attributes.get(name)
+            if values and (not attr or attr.domain != domain or attr.data_type != "INT"
+                           or [v.value for v in attr.data] != values):
+                raise ValueError("Preserve the original molecule attributes.")
     if not scene.camera or scene.camera.type != "CAMERA":
         raise ValueError("The scene needs an active camera.")
 
@@ -328,7 +362,7 @@ def main():
     scene = init_scene(points, payload, settings)
     if build:
         edit(scene, payload, atoms, points, settings)
-    integrity(scene, points, payload["sha256"])
+    integrity(scene, points, payload)
     if sys.argv[-1] == "pick":
         check_locked_camera(scene, settings["camera"])
         result = pick(scene, atoms, settings["point"])

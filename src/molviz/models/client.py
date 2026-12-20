@@ -139,7 +139,7 @@ class ModelClient(ModelService):
                           on_progress=on_progress)
 
     def script(self, instructions, context, images=(), *, before_send=None, on_progress=None):
-        """AI Studio requests Blender Python as text, independent of recipe and JSON mode."""
+        """Request Blender Python as plain text."""
         return self._send(instructions, context, images, script=True, before_send=before_send,
                           on_progress=on_progress)
 

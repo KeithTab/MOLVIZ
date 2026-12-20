@@ -1,7 +1,6 @@
 """Host-only measurements from a user-selected illustration.
 
-No segmentation network or file from the recipe library is required. All
-inference here describes visual appearance and never supplies atom positions.
+These measurements describe appearance and never supply atom positions.
 """
 
 from dataclasses import dataclass
@@ -214,7 +213,7 @@ def analyze(path, *, accents=False, region=None):
     try:
         from PIL import Image, ImageOps
     except ModuleNotFoundError as exc:
-        raise ValueError("Install the MOLVIZ agent dependencies to analyze a reference.") from exc
+        raise ValueError("Install Pillow to analyze a reference.") from exc
     path = Path(path).expanduser()
     if not path.is_file() or not 0 < path.stat().st_size <= MAX_BYTES:
         raise ValueError("Choose a local PNG, JPEG or WebP image up to 24 MiB.")
@@ -238,17 +237,3 @@ def analyze(path, *, accents=False, region=None):
     profile = _measure(image, Image, accents=accents)
     profile["sha256"] = hashlib.sha256(payload).hexdigest()
     return Reference(profile, thumb)
-
-
-def difference(target, observed):
-    """A small appearance-only distance, separate from the human/VLM score."""
-    def delta(a, b):
-        return math.dist(channels(a), channels(b)) / (255 * math.sqrt(3))
-
-    foreground = sum(min(delta(c, d) for d in observed["palette"])
-                     for c in target["palette"]) / len(target["palette"])
-    background = sum(delta(paper(target[k]), observed[k])
-                     for k in ("background", "background_top")) / 2
-    contrast = abs(target["contrast"] - observed["contrast"])
-    highlights = abs(target["highlight"] - observed["highlight"])
-    return round(.55 * foreground + .20 * background + .15 * contrast + .10 * highlights, 6)

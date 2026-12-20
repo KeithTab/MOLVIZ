@@ -10,6 +10,7 @@ from molviz.ai_studio.projects.archive import read
 from molviz.ai_studio.projects.requests import cli_references, reference_flags, validate_request
 from molviz.ai_studio.recovery.rejected import rejected_text
 from molviz.ai_studio.execution.runner import isolation_tool
+from molviz.ai_studio.generation.quick import FORMS
 from molviz.ai_studio.generation.session import run_project
 from molviz.rendering.installation import blender_bin
 from molviz.structures.sources import source, source_kind
@@ -24,15 +25,15 @@ def main(argv=None):
     parser.add_argument("--model-keys-stdin", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--request", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--pdb", "--input", dest="input", default="")
-    parser.add_argument("--source", choices=["map", "mmcif", "pdb"])
-    parser.add_argument("--model", type=int, default=1, help="Structure model number")
+    parser.add_argument("--source", choices=["map", "mmcif", "pdb", "mol"])
+    parser.add_argument("--model", "--record", type=int, default=1, help="Structure model or 1-based SDF record")
     parser.add_argument("--chain", default="*", help="Single chain ID or * for all chains")
     parser.add_argument("--altloc", default="A", help="Alternate location to include")
     parser.add_argument("--brief", default="")
     reference_flags(parser)
     parser.add_argument("--send-references", action="store_true", help="Share thumbnails with active models")
     parser.add_argument("--preview-only", action="store_true", help="Stop at a local preview for approval")
-    parser.add_argument("--form", choices=("auto", "ribbon", "surface", "atoms"), default="auto",
+    parser.add_argument("--form", choices=FORMS, default="auto",
                         help="Representation for a quick study")
     parser.add_argument("--ink", action="store_true", help="Use illustrated edges for --quick or --restyle")
     parser.add_argument("--reveal-hetero", action="store_true", help="Reveal groups through a local study surface")
@@ -82,7 +83,7 @@ def main(argv=None):
         parser.error("Local actions do not call a model.")
     isolation_tool()
     if req.get("action", "create") in ("create", "reuse", "quick"):
-        req["input"] = str(source(req["input"], False, req["source"]))
+        req["input"] = str(source(req["input"], req["source"]))
     resolver = None
     keys = json.load(sys.stdin) if args.model_keys_stdin else {}
     if req.get("action", "create") in ("create", "refine"):

@@ -21,11 +21,10 @@ def sources():
         "frontend/package*.json", "frontend/build.mjs", "frontend/index.html",
         "frontend/src/**/*.js", "frontend/src/**/*.jsx", "frontend/src/**/*.css", "frontend/tests/*.js",
         "packaging/*.py", "packaging/appimage/*", "packaging/locks/*.lock",
-        "tests/**/test_*.py",
+        "tests/**/test_*.py", "tests/desktop_smoke.py", "tests/desktop_smoke.js",
+        "tests/fixtures/contrast.png", "tests/fixtures/chains.png",
         "docs/README.md", "docs/guides/*.md", "docs/guides/*.pdf",
-        "docs/architecture/*.md", "docs/development/PERFORMANCE.md", "docs/development/STUDIO_VALIDATION.md",
-        "docs/images/*.png", "docs/tutorials/*.md",
-        "research/*/*.py", "research/*/*.md", "research/*/*.json",
+        "docs/architecture/*.md", "docs/development/*.md", "docs/images/*.png",
     )
     return sorted({
         p for pattern in patterns for p in ROOT.glob(pattern)

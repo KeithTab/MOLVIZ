@@ -1,6 +1,5 @@
 """Stage the Python, webview and optional Blender runtimes in an AppDir."""
 
-from hashlib import sha256
 from importlib import metadata
 import json
 import os
@@ -63,20 +62,6 @@ def strip_python(root):
                 os.replace(output, path)
 
 
-def bundle_map_reader(app):
-    """Make the locked pure Python reader available to an unmodified external Blender."""
-    site = Path(os.getenv("MOLVIZ_MRC_SITE") or BLENDER / BLENDER_SITE)
-    package = site / "mrcfile"
-    digest = sha256()
-    for path in sorted(package.rglob("*.py")):
-        digest.update(path.relative_to(package).as_posix().encode() + b"\0" + path.read_bytes() + b"\0")
-    if digest.hexdigest() != "54d38e34542ac422cd85593853950a0db2b93bfc163e069567dbe07ca7abb12a":
-        raise ValueError("Run setup.sh or set MOLVIZ_MRC_SITE to the pinned mrcfile 1.4.3 package.")
-    for name in ("mrcfile", "mrcfile-1.4.3.dist-info"):
-        tree(site / name, app / "map" / name, PYTHON_EXCLUDES)
-    copy(LOCKS / "blender-map.lock", app / "usr/share/doc/molviz/runtime-packages/blender-map.lock")
-
-
 def blender_excludes(folder, names):
     relative = Path(folder).relative_to(BLENDER)
     ignored = PYTHON_EXCLUDES(folder, names)
@@ -96,9 +81,6 @@ def blender_excludes(folder, names):
 def bundle_blender(app, site):
     root = app / "blender"
     tree(BLENDER, root, blender_excludes)
-    for name in ("mrcfile", "mrcfile-1.4.3.dist-info"):
-        parent = root / BLENDER_SITE
-        (parent / name).symlink_to(os.path.relpath(app / "map" / name, parent))
     strip_python(root / "5.3/python")
     tools = site / "molviz/.tools"
     (tools / BLENDER.name).symlink_to(os.path.relpath(root, tools))

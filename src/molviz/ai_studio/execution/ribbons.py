@@ -10,15 +10,19 @@ def _normalize(v):
     return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 
 
-def _path(centers, codes, steps):
+def _path(centers, codes, steps, interpolate=False):
     """Cubic backbone interpolation. A small smoothing pass softens beta pleats."""
     p = np.asarray(centers, dtype=float).copy()
-    factors = np.array([{"E": .24, "H": .045}.get(c, .1) for c in codes])
-    p[1:-1] += factors[1:-1, None] * (p[2:] + p[:-2] - 2 * p[1:-1])
+    if not interpolate:
+        factors = np.array([{"E": .24, "H": .045}.get(c, .1) for c in codes])
+        p[1:-1] += factors[1:-1, None] * (p[2:] + p[:-2] - 2 * p[1:-1])
     t = np.arange((len(p) - 1) * steps + 1) / steps
     left = np.minimum(len(p) - 2, t.astype(int))
     f = (t - left)[:, None]
     slope = np.gradient(p, axis=0)
+    if interpolate:
+        # BioFig smooth_path uses duplicated end knots for each independent track.
+        slope[[0, -1]] *= .5
     path = ((1 - f)**2 * ((1 + 2 * f) * p[left] + f * slope[left])
             + f**2 * ((3 - 2 * f) * p[left + 1] + (f - 1) * slope[left + 1]))
     return t, path
@@ -58,12 +62,12 @@ def _frame(path, t, codes, centers):
     return normal, np.cross(tangent, normal)
 
 
-def sweep(centers, codes, width, thickness, loop_radius, steps, sides):
+def sweep(centers, codes, width, thickness, loop_radius, steps, sides, *, interpolate=False):
     """Build rounded rectangular helices, directional beta arrows and circular loops."""
     points = np.asarray(centers, dtype=float)
     if len(points) != len(codes) or len(points) < 2 or not np.isfinite(points).all():
         raise ValueError("Expected one secondary structure code per trace point.")
-    t, path = _path(points, codes, steps)
+    t, path = _path(points, codes, steps, interpolate)
     x, y = _frame(path, t, codes, points)
     indices = np.arange(len(points))
     blend = np.interp(t, indices, [float(c in "HE") for c in codes])
@@ -137,7 +141,7 @@ def _mesh(name, indices, vertices, bands, codes, material, loop_material, edge_m
 
 
 def ribbons(payload, points, name, material, chain=None, loop_material=None, edge_material=None,
-            width=2.25, thickness=.4, loop_radius=.35, steps=7, sides=12):
+            width=2.25, thickness=.4, loop_radius=.35, steps=7, sides=12, trace=False):
     from parts import tag
 
     if (not .1 <= width <= 8 or not .04 <= thickness <= 4 or not .04 <= loop_radius <= 3
@@ -154,10 +158,15 @@ def ribbons(payload, points, name, material, chain=None, loop_material=None, edg
         if budget > 6_000_000:
             raise ValueError("Use fewer steps or sides for this assembly.")
         codes = records[index]["codes"] if index < len(records) else "C" * len(ids)
-        vertices, bands = sweep([points[i] for i in ids], codes, width, thickness, loop_radius, steps, sides)
+        if trace:
+            codes = ("N" if payload["atoms"][ids[0]][1] in ("C4'", "C4*") else "C") * len(ids)
+        vertices, bands = sweep([points[i] for i in ids], codes, width, thickness, loop_radius,
+                                steps, sides, interpolate=trace)
         obj = _mesh(f"{name} · {key} · {index + 1}", ids, vertices, bands, codes, material,
                     loop_material, edge_material)
         obj["molviz_trace"] = index
+        if trace:
+            obj["molviz_interpolated"] = True
         obj["molviz_steps"] = steps
         obj["molviz_sides"] = sides
         objects.append(tag(obj, "ribbon", key))

@@ -1,6 +1,6 @@
-"""Launch the same command line as the installed molviz entry point."""
+"""Launch the installed MOLVIZ command line."""
 
-from .cli import entrypoint
+from .cli import run
 
 if __name__ == "__main__":
-    entrypoint()
+    raise SystemExit(run())

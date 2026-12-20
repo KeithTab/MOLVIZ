@@ -1,4 +1,4 @@
-"""Choose the WSLg OpenGL context for Blender's editor and EEVEE only."""
+"""Choose the WSLg OpenGL context for the Blender editor."""
 
 import os
 from pathlib import Path

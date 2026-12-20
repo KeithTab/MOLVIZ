@@ -113,11 +113,13 @@ def create_server(tasks):
     @server.tool(annotations=CREATE)
     @report_errors
     def molviz_quick_preview(
-        project_id: str, form: Literal["auto", "ribbon", "surface", "atoms"] = "auto",
+        project_id: str, form: Literal["auto", "ribbon", "trace", "cutaway", "surface", "atoms", "sticks"] = "auto",
         view: Literal["auto", "overall", "reference", "cover", "macro", "ligand", "interface"] = "auto",
         reveal_hetero: bool = False, ink: bool = False,
     ) -> CallToolResult:
         """Optional editable local starting point from measurements. No prompt interpretation.
+        Use trace for beaded backbones, cutaway for an open envelope with ribbons or sticks for
+        a standalone molecule with supplied bonds. For a map, its contour determines the geometry.
         Set ink for flatter pigments and dark illustrated edges at grazing angles.
         Set reveal_hetero to open transparent windows in surfaces over large hetero groups when present.
         Consumes one preview attempt. Poll status and refine with molviz_preview(base_version=...)."""

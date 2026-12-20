@@ -4,15 +4,12 @@ import hashlib
 import os
 from pathlib import Path
 import re
-import shutil
-import subprocess
-import sys
 
 from molviz.paths import STRUCTURES, legacy_resource
 
 SOURCE_FORMATS = {
     ".pdb": "pdb", ".ent": "pdb", ".cif": "mmcif", ".mmcif": "mmcif",
-    ".map": "map", ".mrc": "map",
+    ".map": "map", ".mrc": "map", ".sdf": "mol", ".mol": "mol",
 }
 
 
@@ -38,7 +35,7 @@ def source_kind(value, override, default):
     return "pdb" if path.is_file() else default
 
 
-def source(value, embedded, kind, cache=None):
+def source(value, kind, cache=None):
     path = Path(value)
     if path.is_file():
         return path.resolve()
@@ -47,6 +44,8 @@ def source(value, embedded, kind, cache=None):
         cached = STRUCTURES / path.name
         if cached.is_file():
             return cached
+    if kind == "mol":
+        raise ValueError("Supply an existing 3D MOL or SDF file.")
     if kind == "map":
         if not re.fullmatch(r"EMD-[0-9]{4,8}", value.upper()):
             raise ValueError(
@@ -62,13 +61,10 @@ def source(value, embedded, kind, cache=None):
         cache_home = Path(os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache")
         path = Path(cache or os.getenv("MOLVIZ_CACHE") or cache_home / "MOLVIZ" / "Studio" / "structures") / path.name
     if not path.exists():
-        python = os.environ.get("MOLVIZ_PYTHON") or (
-            (shutil.which("python3") or shutil.which("python"))
-            if embedded
-            else sys.executable
-        )
-        subprocess.run(
-            [python, str(Path(__file__).with_name("acquisition.py")), value, str(path.parent), kind],
-            check=True,
-        )
+        from .acquisition import download
+
+        try:
+            download(value, path.parent, kind)
+        except (OSError, ValueError, EOFError) as err:
+            raise ValueError(f"Structure acquisition failed ({err}). Choose a local file or retry.") from err
     return path

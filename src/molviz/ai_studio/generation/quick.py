@@ -4,9 +4,11 @@ from colorsys import rgb_to_hsv
 from copy import deepcopy
 
 from molviz.reference.analysis import channels, mix
-from molviz.reference.transfer import readable, resolve
+from molviz.reference.transfer import measurements, readable, resolve
 
-FORMS = ("auto", "ribbon", "surface", "atoms")
+from ..execution.molecular import BASE, ELEMENT
+
+FORMS = ("auto", "ribbon", "trace", "cutaway", "surface", "atoms", "sticks")
 
 
 def _swatches(palette):
@@ -30,6 +32,11 @@ def quick_script(state, form="auto", view="auto"):
     if form not in FORMS or view not in ("auto", *LABELS):
         raise ValueError("Choose an available representation and camera.")
     style = deepcopy(state.get("style") or resolve(state["references"]))
+    # Explicit reference palettes always have priority, including during replay.
+    categorical = not any(not ref.get("target_chain") and measurements(ref).get("palette")
+                          for ref in state.get("references", ()))
+    style["elements"] = ELEMENT if categorical else {}
+    style["bases"] = BASE if categorical else {}
     for key in ("reveal", "ink"):
         style[key] = state.get("settings", {}).get(key, False)
     if view == "auto":
@@ -38,6 +45,8 @@ def quick_script(state, form="auto", view="auto"):
         if "palette" in look:
             look["palette"] = [readable(c, style["background"]) for c in _swatches(look["palette"])]
             look["edges"] = [mix(c, "#F7F9FE", .34) for c in look["palette"]]
+    style["shell"] = mix(style["palette"][0], "#FAF9F6", .82)
+    style["rim"] = mix(style["palette"][0], "#263A4B", .27)
     return (f"# Local study · {form if form != 'auto' else style['form']} · {view} framing\n"
             f"style = {style!r}\nform = {form!r}\n"
             f"camera = frame_view({view!r})\n" + PROGRAM)
@@ -49,16 +58,25 @@ if density:
     mat = studio_material("Contour", style["palette"][0], style["roughness"], style["grain"], ink=style["ink"])
     add_contour("Density", mat)
 else:
+    # Connected ATOM-only files can describe a small molecule without a polymer backbone.
+    atom_only = bool(chain_ids and bonds and not traces and not orphan_anchors)
     polymers = {}
-    for atom in atoms:
-        if not atom.hetero:
-            polymers.setdefault(atom.chain, []).append(atom)
-    detail = 3 if len(atoms) < 12000 else 2 if len(atoms) < 70000 else 1
+    if not atom_only:
+        for atom in atoms:
+            if not atom.hetero:
+                polymers.setdefault(atom.chain, []).append(atom)
+    detail = 4 if len(atoms) <= 128 else 3 if len(atoms) < 12000 else 2 if len(atoms) < 70000 else 1
     length = sum(len(path) for _, path in traces)
     steps = max(2, min(9, 190000 // max(1, length)))
     sides = 14 if steps >= 6 else 8
+    bases = {}
+    if form == "cutaway" and polymers:
+        shell = studio_material("Open envelope", style["shell"], .55, style["grain"], fill=.3, ink=style["ink"])
+        rim = studio_material("Section edge", style["rim"], .32, ink=style["ink"])
+        add_section("Open envelope", [a for a in atoms if not a.hetero], shell, rim,
+                    spacing=.65 if len(atoms) < 16000 else 1., relief=style.get("relief", 0.))
     anchored = {(a.chain, a.segment, a.seq, a.insertion) for a in modified_atoms if a.name in ("CA", "C4'", "C4*")}
-    for index, key in enumerate(chain_ids):
+    for index, key in enumerate(polymers):
         local = style["chains"].get(key, {})
         look = dict(style, **local)
         rank = 0 if "palette" in local else index % len(look["palette"])
@@ -67,15 +85,28 @@ else:
         mat = studio_material(label, shade, look["roughness"], look["grain"], ink=style["ink"])
         shape = look["form"] if form == "auto" else form
         group = polymers[key]
-        if shape == "ribbon":
+        if shape in ("ribbon", "trace", "cutaway", "sticks"):
             edge = studio_material(label + " · edges", look["edges"][rank], look["roughness"], ink=style["ink"])
-            pieces = add_ribbon(label, mat, chain=key, edge_material=edge, steps=steps, sides=sides)
-            if not pieces:
+            beaded = shape == "trace"
+            pieces = add_ribbon(label, mat, chain=key, edge_material=edge, steps=steps, sides=sides,
+                                loop_radius=.28 if beaded else .35, trace=beaded)
+            anchors = [a for a in group if a.name in ("CA", "C4'", "C4*")]
+            has_sugars = any(a.name in ("C4'", "C4*") for a in anchors)
+            if not pieces and not has_sugars and not (beaded and anchors):
                 shape = "atoms"
             else:
-                if any(a.name in ("C4'", "C4*") for a in group):
-                    add_bases(label + " · bases", edge, chain=key)
-                isolated = [a for a in orphan_anchors if a.chain == key]
+                if has_sugars:
+                    if style["bases"] and "palette" not in local:
+                        for code, color in style["bases"].items():
+                            if code not in bases:
+                                bases[code] = studio_material("Base " + code, color, .34, ink=style["ink"])
+                    add_bases(label + " · bases", edge, chain=key, materials={} if "palette" in local else bases)
+                    if not beaded:
+                        sugars = [a for a in anchors if a.name != "CA" and a not in orphan_anchors]
+                        add_spheres(label + " · sugars", sugars, .58, mat, detail)
+                if beaded:
+                    add_spheres(label + " · sites", anchors, .61, edge, detail)
+                isolated = [] if beaded else [a for a in orphan_anchors if a.chain == key]
                 isolated.extend(a for a in modified_atoms if a.chain == key and
                                 (a.chain, a.segment, a.seq, a.insertion) not in anchored)
                 add_spheres(label + " · untraced", isolated, .5, mat, detail)
@@ -85,15 +116,30 @@ else:
         if shape == "atoms":
             radii = {"C": 1.7, "O": 1.52, "N": 1.55, "S": 1.8, "P": 1.8, "H": 1.2}
             add_spheres(label, group, [radii.get(a.element, 1.6) * .86 for a in group], mat, detail)
-    if ligands:
-        accent = (style["accents"] or style["palette"][1:] or ["#EB9345"]) if polymers else style["palette"]
+    groups = atoms if atom_only else ligands
+    if groups:
+        label = "Atomic selection" if atom_only else "Hetero group"
+        local = style["chains"].get(chain_ids[0], {}) if atom_only and len(chain_ids) == 1 else {}
+        accent = (style["accents"] or style["palette"][1:] or ["#EB9345"]) if polymers else local.get("palette", style["palette"])
         windows = reveal_hetero() if style["reveal"] and polymers else 0
-        mat = studio_material("Hetero group", accent[0], .24, coat=.26, fill=.72 if windows else 0., ink=style["ink"])
+        mat = studio_material(label, accent[0], .24, coat=.26, fill=.72 if windows else 0., ink=style["ink"])
         if not polymers and (form == "surface" or form == "auto" and style["form"] == "surface"):
-            add_surface("Hetero group", ligands, mat, .52 if len(ligands) < 12000 else 1., 1.08, .48,
+            spacing = .3 if len(groups) <= 128 else .52 if len(groups) < 12000 else 1.
+            add_surface(label, groups, mat, spacing, 1.08, .48,
                         relief=style.get("relief", 0.))
         else:
-            add_ligand("Hetero group", mat, atom_radius=.5, bond_radius=.18, subdivisions=detail)
+            pigments = {}
+            for atom in groups:
+                key = atom.element.upper()
+                if style["elements"] and "palette" not in local and key not in pigments:
+                    color = "#E4A23A" if polymers and key == "C" else style["elements"].get(key, "#9B81A5")
+                    pigments[key] = studio_material("Element " + key, color, .28, coat=.24, fill=.5 if windows else 0., ink=style["ink"])
+            filled = not polymers and (form == "atoms" or form == "auto" and style["form"] == "atoms")
+            display = "filled" if filled else "sticks"
+            if atom_only:
+                add_atom_model(label, mat, subdivisions=detail, display=display, materials=pigments)
+            else:
+                add_ligand(label, mat, subdivisions=detail, display=display, materials=pigments)
 
 if scene.get("molviz_view") in ("overall", "reference"):
     desired = style.get("framing") if scene.get("molviz_view") == "reference" else None

@@ -20,7 +20,7 @@ def checked(root, name, digest):
     path = root / name
     if (not path.is_file() or not path.resolve().is_relative_to(root.resolve())
             or path.is_symlink() or sha256(path) != digest):
-        raise ValueError("The stored project changed. Choose an intact version from Library.")
+        raise ValueError("The stored project changed. Choose an intact version from Projects.")
     return path
 
 
